@@ -39,7 +39,7 @@
                 <v-avatar class="ml-4" v-else-if="store.user?.profile?.urlAvatar" :size="mdAndUp ? 48 : 32" :image="store.user.profile.urlAvatar"></v-avatar>
                 <v-icon v-else class="ml-2">mdi-account-circle-outline</v-icon>
             </nuxt-link>
-            <v-btn color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" aria-label="Logout" @click="logoutDialog = true" variant="text" rounded>
+            <v-btn color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" aria-label="Logout" :icon="smAndDown" @click="logoutDialog = true" variant="text" rounded>
                 <v-icon>mdi-logout</v-icon>
                 <span v-if="!smAndDown" class="d-none d-md-inline text-caption">Logout</span>
             </v-btn>
@@ -63,7 +63,7 @@
             </v-snackbar>
         </v-main>
 
-        <v-bottom-navigation class="app-bottom-navigation d-md-none" color="primary" :active="smAndDown" :model-value="activeNavBtn" height="calc(64px + env(safe-area-inset-bottom))" aria-label="Main navigation" grow>
+        <v-bottom-navigation class="app-bottom-navigation d-md-none" color="primary" :active="smAndDown" :model-value="activeNavBtn" :height="64" style="height: calc(64px + env(safe-area-inset-bottom))" aria-label="Main navigation" grow>
             <v-btn value="/dashboard" to="/dashboard" :active="isSection('/dashboard')">
                 <v-icon>mdi-home</v-icon>
                 <span>Home</span>

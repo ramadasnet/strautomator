@@ -159,6 +159,11 @@
 
     @media (max-width: 959px) {
         .app-shell {
+            // Vuetify needs a numeric bar height for layout; reserve the safe area separately.
+            .v-main {
+                padding-bottom: calc(var(--v-layout-bottom, 64px) + env(safe-area-inset-bottom));
+            }
+
             .width-wrapper {
                 padding: 16px 4px;
             }
@@ -184,7 +189,7 @@
 
     @media (max-width: 380px) {
         .app-shell .app-navigation .app-bar-brand {
-            font-size: 0.95rem;
+            display: none !important;
         }
     }
 
