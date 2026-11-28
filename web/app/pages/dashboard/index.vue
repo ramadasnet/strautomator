@@ -140,14 +140,12 @@
                     <template v-if="records">
                         <section v-for="recordEntry in records" :key="recordEntry[0]" class="record-sport" :aria-label="recordEntry[0] + ' records'">
                             <h3>
-                                <v-icon size="20">{{ getSportIcon(recordEntry[0]) }}</v-icon
-                                >{{ recordEntry[0] }}
+                                <v-icon size="20">{{ getSportIcon(recordEntry[0]) }}</v-icon>{{ recordEntry[0] }}
                             </h3>
                             <dl class="record-metrics">
                                 <div v-for="recordField in visibleRecordFields" :key="recordField">
                                     <dt>
-                                        <v-icon size="16">{{ getRecordIcon(recordField) }}</v-icon
-                                        >{{ recordLabels[recordField] }}
+                                        <v-icon size="16">{{ getRecordIcon(recordField) }}</v-icon>{{ recordLabels[recordField] }}
                                     </dt>
                                     <dd>{{ recordEntry[1][recordField] ? getRecordValue(recordEntry[1], recordField) : "—" }}</dd>
                                 </div>

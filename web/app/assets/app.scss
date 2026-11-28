@@ -1,5 +1,15 @@
 // Signed-in surfaces are opaque; glass is reserved for the floating navigation.
 @layer vuetify-overrides {
+    // Include teleported dialogs, and override legacy rounded/rounded-lg utilities.
+    body.signed-in-app {
+        --app-control-radius: 12px;
+    }
+    .signed-in-app .v-btn {
+        border-radius: var(--app-control-radius) !important;
+    }
+    .signed-in-app .v-btn--icon {
+        border-radius: 50% !important;
+    }
     .app-shell {
         --app-border: rgba(255, 255, 255, 0.1);
         --app-muted: rgba(255, 255, 255, 0.64);

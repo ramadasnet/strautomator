@@ -157,6 +157,7 @@ const {mdAndUp, smAndDown} = useDisplay()
 const {logout} = useAuth()
 
 useHead({
+    bodyAttrs: {class: "signed-in-app"},
     meta: [{key: "description", name: "description", content: "Automate your Strava activities! Strautomator is like IFTTT, but for Strava"}]
 })
 
