@@ -2,13 +2,29 @@
 @layer vuetify-overrides {
     // Include teleported dialogs, and override legacy rounded/rounded-lg utilities.
     body.signed-in-app {
-        --app-control-radius: 12px;
+        --app-control-radius: 8px;
     }
     .signed-in-app .v-btn {
         border-radius: var(--app-control-radius) !important;
     }
     .signed-in-app .v-btn--icon {
         border-radius: 50% !important;
+    }
+    .signed-in-app .v-dialog {
+        // Toolbar titles already flex; an extra spacer steals their available width.
+        .v-toolbar-title + .v-spacer {
+            display: none;
+        }
+        .v-toolbar-title__placeholder {
+            white-space: normal;
+        }
+        .v-toolbar-items {
+            align-items: center;
+            > .v-btn--icon {
+                height: 44px !important;
+                width: 44px;
+            }
+        }
     }
     .app-shell {
         --app-border: rgba(255, 255, 255, 0.1);
@@ -58,6 +74,34 @@
         .v-field--variant-outlined {
             background: rgba(0, 0, 0, 0.12);
             border-radius: 12px;
+            // Paint continuous strokes instead of fractional joins between outline segments.
+            .v-field__outline::after {
+                border: 0 solid currentColor;
+                border-bottom-width: var(--v-field-border-width);
+                border-radius: inherit;
+                content: "";
+                inset: 0;
+                opacity: var(--v-field-border-opacity);
+                pointer-events: none;
+                position: absolute;
+            }
+            .v-field__outline__start,
+            .v-field__outline__end {
+                border-bottom-width: 0;
+            }
+            .v-field__outline__notch::after {
+                display: none;
+            }
+            &:not(.v-field--active) {
+                .v-field__outline::after {
+                    border-width: var(--v-field-border-width);
+                }
+                .v-field__outline__start,
+                .v-field__outline__end,
+                .v-field__outline__notch::before {
+                    opacity: 0;
+                }
+            }
         }
         .v-table {
             background: transparent;
@@ -110,6 +154,16 @@
                 letter-spacing: -0.04em;
                 margin-top: 6px !important;
             }
+            .app-account-link {
+                align-items: center;
+                border-radius: 50%;
+                display: inline-flex;
+                flex: 0 0 48px;
+                height: 48px;
+                justify-content: center;
+                margin-left: 4px;
+                width: 48px;
+            }
             .v-toolbar-items {
                 align-items: center;
                 gap: 4px;
@@ -120,6 +174,11 @@
                     height: 40px !important;
                     min-width: 44px;
                     padding-inline: 12px;
+                }
+                > .v-btn--icon {
+                    min-width: 40px;
+                    padding: 0;
+                    width: 40px;
                 }
                 > .v-btn--active {
                     background: rgba(255, 184, 69, 0.13);
@@ -224,6 +283,11 @@
                 margin-right: auto;
             }
             .app-navigation .v-btn--icon {
+                height: 44px;
+                width: 44px;
+            }
+            .app-navigation .app-account-link {
+                flex-basis: 44px;
                 height: 44px;
                 width: 44px;
             }

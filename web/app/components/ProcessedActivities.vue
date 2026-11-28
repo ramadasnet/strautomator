@@ -16,15 +16,17 @@
                     <span class="activity-label">Automations applied</span>
                     <div v-for="(recipe, id) in activity.recipes" :key="id" :class="{'text-decoration-line-through text-grey': !user.recipes[id]}"><v-icon size="14">mdi-check</v-icon>{{ recipe.title }}</div>
                 </div>
-                <div class="activity-fields">
-                    <v-chip v-for="(value, propName) in activity.updatedFields" :key="String(propName)" :title="value" size="small" variant="tonal">{{ getFriendlyUpdatedField(String(propName)) }}</v-chip>
-                    <v-chip v-if="activity.linkback || activity.backlink" title="Link to strautomator.com" size="small">Backlink</v-chip>
-                    <v-chip v-if="isActivityRecord(activity)" size="small" color="primary" prepend-icon="mdi-medal">PR</v-chip>
+                <div class="activity-summary">
+                    <div class="activity-fields">
+                        <v-chip v-for="(value, propName) in activity.updatedFields" :key="String(propName)" :title="value" size="small" variant="tonal">{{ getFriendlyUpdatedField(String(propName)) }}</v-chip>
+                        <v-chip v-if="activity.linkback || activity.backlink" title="Link to strautomator.com" size="small">Backlink</v-chip>
+                        <v-chip v-if="isActivityRecord(activity)" size="small" color="primary" prepend-icon="mdi-medal">PR</v-chip>
+                    </div>
+                    <div class="activity-quick-actions">
+                        <nuxt-link :to="{path: '/activities/debug', query: {id: activity.id}}" :aria-label="`Debug ${activity.name || 'activity ' + activity.id}`"><v-icon size="16">mdi-bug-outline</v-icon>Debug</nuxt-link>
+                        <a :href="`https://www.strava.com/activities/${activity.id}`" target="strava" :aria-label="`Open ${activity.name || 'activity ' + activity.id} on Strava`">Strava <v-icon size="14">mdi-arrow-top-right</v-icon></a>
+                    </div>
                 </div>
-                <footer class="activity-quick-actions">
-                    <v-btn :to="{path: '/activities/debug', query: {id: activity.id}}" :aria-label="`Debug ${activity.name || 'activity ' + activity.id}`" color="secondary" prepend-icon="mdi-bug-outline" variant="text" size="small">Debug</v-btn>
-                    <a :href="`https://www.strava.com/activities/${activity.id}`" target="strava" :aria-label="`Open ${activity.name || 'activity ' + activity.id} on Strava`">Strava <v-icon size="14">mdi-arrow-top-right</v-icon></a>
-                </footer>
             </article>
         </div>
         <v-table v-else class="activity-table" :density="mdAndUp ? 'default' : 'compact'">
@@ -127,7 +129,7 @@ const getDate = (activity: any) => {
     border: 1px solid var(--app-border);
     border-radius: 16px;
     overflow: hidden;
-    padding: 24px;
+    padding: 20px;
     header {
         align-items: center;
         display: flex;
@@ -168,7 +170,7 @@ const getDate = (activity: any) => {
 }
 .activity-automations {
     font-size: 0.8125rem;
-    margin-top: 24px;
+    margin-top: 16px;
     .v-icon {
         color: #b7c9a4;
         margin-right: 6px;
@@ -182,29 +184,33 @@ const getDate = (activity: any) => {
     margin-bottom: 8px;
     text-transform: uppercase;
 }
+.activity-summary {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 12px;
+}
 .activity-fields {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 12px;
 }
 .activity-quick-actions {
     align-items: center;
-    border-top: 1px solid var(--app-border);
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 20px -24px -24px;
-    padding: 12px 20px;
+    gap: 12px;
     > a {
-        color: var(--app-muted);
+        align-items: center;
+        border-radius: var(--app-control-radius);
+        color: rgb(var(--v-theme-secondary));
+        display: inline-flex;
         font-size: 0.75rem;
-        margin-left: auto;
-    }
-    .v-btn {
-        border-radius: 10px;
+        gap: 4px;
         min-height: 44px;
-        padding-inline: 12px;
+        &:hover {
+            text-decoration: underline;
+        }
     }
 }
 @media (max-width: 767px) {
@@ -212,11 +218,7 @@ const getDate = (activity: any) => {
         grid-template-columns: minmax(0, 1fr);
     }
     .activity-card {
-        padding: 20px;
-    }
-    .activity-quick-actions {
-        margin: 20px -20px -20px;
-        padding-inline: 16px;
+        padding: 16px;
     }
 }
 </style>

@@ -558,6 +558,17 @@ onMounted(() => {
         font-size: 1.125rem;
     }
 }
+@media (max-width: 380px) {
+    .dashboard-overview {
+        gap: 6px;
+        > a {
+            padding-inline: 8px;
+        }
+        strong {
+            font-size: 0.75rem;
+        }
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     .dashboard-overview > a {
         transition: none;

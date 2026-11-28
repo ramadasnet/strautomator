@@ -80,7 +80,7 @@
                             Subscribe to calendar
                         </v-btn>
                         <br v-if="!mdAndUp" />
-                        <v-btn color="primary" class="ml-md-2 mt-3 mt-md-0" title="Want to generate a new calendar URL?" @click.stop="showResetDialog" :disabled="!!newUrlToken" variant="outlined" rounded>
+                        <v-btn id="calendar-reset-trigger" color="primary" class="ml-md-2 mt-3 mt-md-0" title="Want to generate a new calendar URL?" :disabled="!!newUrlToken" variant="outlined" rounded>
                             <v-icon start>mdi-reload-alert</v-icon>
                             Reset URL token
                         </v-btn>
@@ -173,13 +173,13 @@
                 </v-card-text>
             </v-card>
 
-            <v-dialog v-model="resetDialog" width="440" opacity="0.95">
+            <v-dialog v-model="resetDialog" activator="#calendar-reset-trigger" width="440" opacity="0.95">
                 <v-card>
                     <v-toolbar color="primary">
                         <v-toolbar-title>Reset URL token</v-toolbar-title>
                         <v-spacer></v-spacer>
                         <v-toolbar-items>
-                            <v-btn icon="mdi-close" @click.stop="hideResetDialog"></v-btn>
+                            <v-btn icon="mdi-close" aria-label="Close calendar reset dialog" @click.stop="hideResetDialog"></v-btn>
                         </v-toolbar-items>
                     </v-toolbar>
                     <v-card-text>
@@ -300,7 +300,6 @@ const setSampleTemplate = () => {
 }
 
 const setActiveField = (field: string) => (activeField.value = field)
-const showResetDialog = () => (resetDialog.value = true)
 const hideResetDialog = () => (resetDialog.value = false)
 const selectTarget = (event: FocusEvent) => (event.target as HTMLInputElement)?.select()
 
@@ -375,6 +374,12 @@ onMounted(() => {
     }
     .calendar-toggles :deep(.v-selection-control) {
         min-height: 44px;
+    }
+}
+@media (max-width: 380px) {
+    .calendar-date-fields :deep(.v-field) {
+        --v-field-padding-start: 12px;
+        --v-field-padding-end: 12px;
     }
 }
 </style>

@@ -10,7 +10,7 @@
             </v-toolbar-title>
 
             <v-toolbar-items class="d-none d-md-flex" role="navigation" aria-label="Main navigation">
-                <v-btn to="/dashboard" :active="isSection('/dashboard')" aria-label="Home" title="Home"><v-icon>mdi-home-outline</v-icon></v-btn>
+                <v-btn to="/dashboard" :active="isSection('/dashboard')" icon="mdi-home-outline" aria-label="Home" title="Home" />
                 <v-btn to="/automations" :active="isSection('/automations')">Automations</v-btn>
                 <v-btn to="/gear" :active="isSection('/gear')">Gear</v-btn>
                 <v-btn to="/calendar" :active="isSection('/calendar')">Calendar</v-btn>
@@ -34,12 +34,12 @@
             </v-menu>
             <top-notifications />
 
-            <nuxt-link to="/account" title="Go to My Account" aria-label="My Account">
-                <v-icon v-if="store.user?.preferences?.privacyMode" class="ml-1" size="large">mdi-incognito</v-icon>
-                <v-avatar class="ml-4" v-else-if="store.user?.profile?.urlAvatar" :size="mdAndUp ? 48 : 32" :image="store.user.profile.urlAvatar"></v-avatar>
-                <v-icon v-else class="ml-2">mdi-account-circle-outline</v-icon>
+            <nuxt-link class="app-account-link" to="/account" title="Go to My Account" aria-label="My Account">
+                <v-icon v-if="store.user?.preferences?.privacyMode" size="large">mdi-incognito</v-icon>
+                <v-avatar v-else-if="store.user?.profile?.urlAvatar" :size="mdAndUp ? 48 : 32" :image="store.user.profile.urlAvatar"></v-avatar>
+                <v-icon v-else>mdi-account-circle-outline</v-icon>
             </nuxt-link>
-            <v-btn color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" aria-label="Logout" :icon="smAndDown" @click="logoutDialog = true" variant="text" rounded>
+            <v-btn id="logout-trigger" color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" aria-label="Logout" :icon="smAndDown" variant="text" rounded>
                 <v-icon>mdi-logout</v-icon>
                 <span v-if="!smAndDown" class="d-none d-md-inline text-caption">Logout</span>
             </v-btn>
@@ -96,7 +96,7 @@
             </v-btn>
         </v-bottom-navigation>
 
-        <v-dialog v-model="logoutDialog" width="440" opacity="0.95">
+        <v-dialog v-model="logoutDialog" activator="#logout-trigger" width="440" opacity="0.95">
             <v-card>
                 <v-toolbar color="accent">
                     <v-toolbar-title>Logout</v-toolbar-title>
@@ -134,8 +134,8 @@
                 <v-card-text>
                     <p class="mt-3">Reference method: {{ store.errorMethod }}</p>
                     <p>{{ store.errorMessage }}</p>
-                    <div class="text-center text-md-right">
-                        <v-btn class="mr-2" color="accent" title="Back to the Dashboard" @click.stop="goToDashboard" rounded>
+                    <div class="d-flex flex-wrap justify-center justify-md-end ga-2">
+                        <v-btn color="accent" title="Back to the Dashboard" @click.stop="goToDashboard" rounded>
                             <v-icon start>mdi-refresh</v-icon>
                             Reload
                         </v-btn>
