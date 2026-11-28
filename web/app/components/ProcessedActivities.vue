@@ -22,7 +22,6 @@
                     <v-chip v-if="isActivityRecord(activity)" size="small" color="primary" prepend-icon="mdi-medal">PR</v-chip>
                 </div>
                 <footer class="activity-quick-actions">
-                    <v-btn :to="{path: '/activities/sync', query: {id: activity.id}}" :aria-label="`Sync ${activity.name || 'activity ' + activity.id}`" color="primary" prepend-icon="mdi-sync" variant="tonal" size="small">Sync</v-btn>
                     <v-btn :to="{path: '/activities/debug', query: {id: activity.id}}" :aria-label="`Debug ${activity.name || 'activity ' + activity.id}`" color="secondary" prepend-icon="mdi-bug-outline" variant="text" size="small">Debug</v-btn>
                     <a :href="`https://www.strava.com/activities/${activity.id}`" target="strava" :aria-label="`Open ${activity.name || 'activity ' + activity.id} on Strava`">Strava <v-icon size="14">mdi-arrow-top-right</v-icon></a>
                 </footer>
@@ -81,7 +80,7 @@
             </tbody>
         </v-table>
         <v-divider v-if="!quickActions" />
-        <div class="mt-2 mb-2 ml-5 mr-5 text-center text-md-left">
+        <div v-if="!quickActions" class="mt-2 mb-2 ml-5 mr-5 text-center text-md-left">
             Missing something?
             <br v-if="!mdAndUp" />
             Try the <nuxt-link to="/activities/recent" title="Try your automations with a specific activity">manual activity sync</nuxt-link>.

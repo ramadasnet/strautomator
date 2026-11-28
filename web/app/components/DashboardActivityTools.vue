@@ -111,6 +111,7 @@ const openActivity = (tool: "sync" | "debug") => {
 
 .activity-tools-buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     justify-content: flex-end;
 }
@@ -153,8 +154,8 @@ const openActivity = (tool: "sync" | "debug") => {
     }
 
     .activity-tools-buttons > .v-btn {
-        flex: 1;
-        padding-inline: 10px;
+        flex: 1 1 152px;
+        padding-inline: 12px;
     }
 }
 </style>

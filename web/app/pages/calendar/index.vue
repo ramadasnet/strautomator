@@ -7,7 +7,7 @@
                     <h1>Calendar Export</h1>
                     <p>Your activities and events, in your own calendar.</p>
                 </div>
-                <v-icon color="secondary" size="40" aria-hidden="true">mdi-calendar-sync-outline</v-icon>
+                <v-icon class="d-none d-md-block" color="secondary" size="40" aria-hidden="true">mdi-calendar-sync-outline</v-icon>
             </header>
             <v-card class="calendar-options mt-5" variant="outlined">
                 <v-card-text>
