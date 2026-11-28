@@ -9,7 +9,7 @@
                 </nuxt-link>
             </v-toolbar-title>
 
-            <v-toolbar-items class="d-none d-md-flex" tag="nav" aria-label="Main navigation">
+            <v-toolbar-items class="d-none d-md-flex" role="navigation" aria-label="Main navigation">
                 <v-btn to="/dashboard" :active="isSection('/dashboard')" aria-label="Home" title="Home"><v-icon>mdi-home-outline</v-icon></v-btn>
                 <v-btn to="/automations" :active="isSection('/automations')">Automations</v-btn>
                 <v-btn to="/gear" :active="isSection('/gear')">Gear</v-btn>
