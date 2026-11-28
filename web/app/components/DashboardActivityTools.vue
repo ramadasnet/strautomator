@@ -42,8 +42,8 @@ const inputError = ref("")
 /** Reuse the existing activity flows, with an optional ID supplied on the dashboard. */
 const openActivity = (tool: "sync" | "debug") => {
     const input = activityInput.value.trim()
-    const id = input ? activityIdFromUrl(input.split(/[?#]/)[0]) : null
-    if (input && (!id || !/^\d+$/.test(id))) {
+    const id = input ? activityIdFromUrl(input) : null
+    if (input && !id) {
         inputError.value = "Enter a numeric activity ID or a full Strava activity URL."
         return
     }

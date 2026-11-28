@@ -98,29 +98,21 @@ export const useStrava = () => {
     }
 
     /**
-     * Extract activity ID from the passed value or URL.
+     * Extract a positive activity ID, accepting only genuine Strava activity URLs.
      * @param idOrUrl Activity ID or URL.
      */
     const activityIdFromUrl = (idOrUrl: any): string => {
-        let result = idOrUrl
+        if (typeof idOrUrl != "string" && typeof idOrUrl != "number") return null
+        const input = String(idOrUrl).trim()
+        if (/^[1-9]\d*$/.test(input)) return input
 
-        if (isNaN(idOrUrl)) {
-            const arrUrl = idOrUrl.replace("https://", "").split("/")
-            if (!idOrUrl.includes("strava.com")) {
-                return null
-            }
-            if (arrUrl.length < 3) {
-                return null
-            }
-
-            result = arrUrl[2]
-        }
-
-        if (isNaN(result)) {
+        try {
+            const url = new URL(input.includes("://") ? input : `https://${input}`)
+            if (!["https:", "http:"].includes(url.protocol) || !["strava.com", "www.strava.com"].includes(url.hostname) || url.username || url.password) return null
+            return url.pathname.match(/^\/activities\/([1-9]\d*)(?:\/|$)/)?.[1] || null
+        } catch {
             return null
         }
-
-        return result
     }
 
     return {stravaStatus, getStravaStatus, getSportIcon, getSportName, getAllRecordIcons, getRecordIcon, getFriendlyUpdatedField, isActivityRecord, activityIdFromUrl}
