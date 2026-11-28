@@ -123,6 +123,8 @@ const setActivityRoute = async () => {
  * Process the activity with the current automations.
  */
 const syncActivity = async () => {
+    // The setup prompt hides processing results until the user has an automation.
+    if (!recipes.value.length) return
     const id = activityIdFromUrl(activityId.value)
     if (!id) {
         syncError.value = "Invalid activity ID or URL."
