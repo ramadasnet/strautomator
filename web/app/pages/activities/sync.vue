@@ -129,6 +129,7 @@ const syncActivity = async () => {
         loading.value = false
         return
     }
+    activityId.value = id
 
     try {
         loading.value = true

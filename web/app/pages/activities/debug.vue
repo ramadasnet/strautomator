@@ -115,6 +115,7 @@ const getActivity = async () => {
         syncError.value = "Invalid activity ID or URL."
         return
     }
+    activityId.value = id
 
     try {
         loading.value = true
