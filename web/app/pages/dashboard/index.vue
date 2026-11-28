@@ -94,18 +94,18 @@
                         <v-spacer />
                         <v-btn to="/activities/recent" color="secondary" variant="text" size="small" append-icon="mdi-arrow-right">All recent</v-btn>
                     </v-card-title>
-                    <v-card-text class="pl-0 pr-0">
-                        <div class="mt-4 pl-4 pr-4" v-if="activitiesError" role="status">
+                    <v-card-text>
+                        <div v-if="activitiesError" role="status">
                             <p>We couldn't load your recent activities.</p>
                             <v-btn @click="loadData" color="primary" variant="outlined" prepend-icon="mdi-refresh" rounded="lg">Try again</v-btn>
                         </div>
-                        <div class="mt-4 pl-4 pr-4" v-else-if="!activities" role="status">
+                        <div v-else-if="!activities" role="status">
                             <div class="mb-4">
                                 <v-progress-circular class="mr-1 mt-n1" size="16" width="2" indeterminate></v-progress-circular>
                                 Loading recent activities...
                             </div>
                         </div>
-                        <div class="mt-4 pl-4 pr-4" v-else-if="activities.length == 0">
+                        <div v-else-if="activities.length == 0">
                             <p>
                                 <v-icon color="secondary" class="mr-1">mdi-alert-circle-outline</v-icon>
                                 None of your activities were processed by Strautomator yet.
@@ -118,7 +118,7 @@
 
                         <processed-activities :activities="activities" quick-actions v-else></processed-activities>
 
-                        <div class="ml-md-4 mt-4 text-center text-md-left">
+                        <div class="mt-4 text-center text-md-left">
                             <v-btn color="primary" title="Go to my automations history" to="/automations/history" size="small" rounded>
                                 <v-icon start>mdi-history</v-icon>
                                 Automation history
@@ -437,17 +437,20 @@ onMounted(() => {
     letter-spacing: -0.025em;
 }
 .dashboard-activities {
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
     margin-top: 32px;
     > .v-card-title {
-        background: transparent !important;
-        border: 0;
-        padding: 0 0 16px;
+        gap: 12px;
+        padding: 20px 24px;
+        white-space: normal;
+        > div {
+            min-width: 0;
+        }
+        h2 {
+            line-height: 1.35;
+        }
     }
     > .v-card-text {
-        padding-bottom: 0;
+        padding: 20px 24px 24px;
     }
 }
 .dashboard-records {
@@ -535,6 +538,14 @@ onMounted(() => {
     }
     .record-sport {
         padding-inline: 16px;
+    }
+    .dashboard-activities {
+        > .v-card-title {
+            padding: 20px 16px;
+        }
+        > .v-card-text {
+            padding: 16px;
+        }
     }
     .record-metrics dt {
         display: block;

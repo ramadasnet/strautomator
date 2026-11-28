@@ -126,7 +126,7 @@ const getDate = (activity: any) => {
 .activity-card {
     background: var(--app-surface);
     border: 1px solid var(--app-border);
-    border-radius: 22px;
+    border-radius: 16px;
     overflow: hidden;
     padding: 24px;
     header {
