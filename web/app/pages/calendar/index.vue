@@ -45,13 +45,13 @@
                         <div v-if="['all', 'activities'].includes(calendarType)">
                             <h3>Date range</h3>
                             <v-row class="mt-2" no-gutters>
-                                <v-col cols="5" md="2">
+                                <v-col cols="6">
                                     <v-text-field v-model="daysFrom" label="Past" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysFrom" hide-details variant="outlined" rounded density="compact"></v-text-field>
                                 </v-col>
                                 <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysFrom > maxDaysFrom">max {{ maxDaysFrom }}</v-col>
                             </v-row>
                             <v-row class="mt-3" no-gutters>
-                                <v-col cols="5" md="2">
+                                <v-col cols="6">
                                     <v-text-field v-model="daysTo" label="Future" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysTo" hide-details variant="outlined" rounded density="compact"></v-text-field>
                                 </v-col>
                                 <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysTo > maxDaysTo">max {{ maxDaysTo }}</v-col>
