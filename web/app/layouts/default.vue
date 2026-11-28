@@ -63,7 +63,17 @@
             </v-snackbar>
         </v-main>
 
-        <v-bottom-navigation class="app-bottom-navigation d-md-none" color="primary" :active="smAndDown" :model-value="activeNavBtn" :height="64" style="height: calc(64px + env(safe-area-inset-bottom))" aria-label="Main navigation" grow>
+        <v-bottom-navigation
+            class="app-bottom-navigation d-md-none"
+            color="primary"
+            :active="smAndDown"
+            :model-value="activeNavBtn"
+            :height="64"
+            style="height: calc(64px + env(safe-area-inset-bottom))"
+            role="navigation"
+            aria-label="Main navigation"
+            grow
+        >
             <v-btn value="/dashboard" to="/dashboard" :active="isSection('/dashboard')">
                 <v-icon>mdi-home</v-icon>
                 <span>Home</span>

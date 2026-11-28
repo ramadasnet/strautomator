@@ -4,7 +4,7 @@
             <div>
                 <span class="activity-tools-eyebrow"><v-icon size="16">mdi-lightning-bolt-outline</v-icon>On demand</span>
                 <h2 id="activity-tools-title">Activity tools</h2>
-                <p>Run your rules again.<br />Or find out what happened.</p>
+                <p>Run your rules again. <br />Or find out what happened.</p>
             </div>
         </div>
         <form class="activity-tools-form" @submit.prevent="openActivity('sync')">
