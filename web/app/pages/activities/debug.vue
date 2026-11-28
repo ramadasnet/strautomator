@@ -25,11 +25,11 @@
                 <v-progress-circular class="mr-1 mt-n1" size="16" width="2" indeterminate></v-progress-circular>
                 Fetching details for activity {{ activityId }}...
             </div>
+            <v-alert v-else-if="syncError" border="top" color="error" role="alert">
+                {{ syncError }}
+            </v-alert>
             <template v-else-if="activity">
-                <v-alert border="top" color="error" v-if="syncError">
-                    {{ syncError }}
-                </v-alert>
-                <v-card v-else variant="outlined">
+                <v-card variant="outlined">
                     <v-card-title class="bg-accent text-center text-md-left nobreak">Activity {{ activity.id }}</v-card-title>
                     <v-card-text>
                         <div class="mt-4">
