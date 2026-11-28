@@ -77,7 +77,7 @@ export default defineNuxtConfig({
     },
 
     // Global styles.
-    css: ["@mdi/font/css/materialdesignicons.css", "~/assets/styles.scss"],
+    css: ["@mdi/font/css/materialdesignicons.css", "~/assets/styles.scss", "~/assets/app.scss"],
 
     modules: ["@pinia/nuxt", "vuetify-nuxt-module"],
 

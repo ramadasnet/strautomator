@@ -1,14 +1,16 @@
 <template>
-    <v-app class="text-center">
-        <v-app-bar :height="smAndDown ? 56 : 64">
-            <v-toolbar-title class="mr-10 ml-1 flex-0-0">
-                <nuxt-link to="/dashboard">
-                    <img src="/images/logo-round.svg" width="48" height="48" class="strautologo float-left" />
+    <v-app class="app-shell text-center">
+        <a class="skip-link" href="#main-content">Skip to content</a>
+        <v-app-bar class="app-navigation" :height="smAndDown ? 64 : 76" elevation="0">
+            <v-toolbar-title class="mr-md-5 ml-0 flex-0-0">
+                <nuxt-link to="/dashboard" aria-label="Strautomator home">
+                    <img src="/images/logo-round.svg" width="40" height="40" class="strautologo float-left" alt="" />
                     <span class="app-bar-brand d-inline-block ml-2 mt-2">Strautomator</span>
                 </nuxt-link>
             </v-toolbar-title>
 
-            <v-toolbar-items class="d-none d-md-flex">
+            <v-toolbar-items class="d-none d-md-flex" tag="nav" aria-label="Main navigation">
+                <v-btn to="/dashboard" :active="isSection('/dashboard')" aria-label="Home" title="Home"><v-icon>mdi-home-outline</v-icon></v-btn>
                 <v-btn to="/automations" :active="isSection('/automations')">Automations</v-btn>
                 <v-btn to="/gear" :active="isSection('/gear')">Gear</v-btn>
                 <v-btn to="/calendar" :active="isSection('/calendar')">Calendar</v-btn>
@@ -17,19 +19,33 @@
             </v-toolbar-items>
 
             <v-spacer></v-spacer>
+            <v-menu>
+                <template #activator="{props}">
+                    <v-btn v-bind="props" icon="mdi-lightning-bolt-outline" aria-label="Activity tools" title="Activity tools" />
+                </template>
+                <v-list aria-label="Activity tools" rounded="lg">
+                    <v-list-subheader>Activity tools</v-list-subheader>
+                    <v-list-item to="/activities/recent" prepend-icon="mdi-history" title="Recent activities" />
+                    <v-list-item to="/activities/sync" prepend-icon="mdi-sync" title="Manual sync" />
+                    <v-list-item to="/activities/debug" prepend-icon="mdi-bug-outline" title="Debug activity" />
+                    <v-list-item to="/activities/batchsync" prepend-icon="mdi-animation-play" title="Batch processing" />
+                    <v-list-item to="/activities/fitupload" prepend-icon="mdi-upload-outline" title="Upload FIT file" />
+                </v-list>
+            </v-menu>
             <top-notifications />
 
-            <nuxt-link to="/account" title="Go to My Account">
+            <nuxt-link to="/account" title="Go to My Account" aria-label="My Account">
                 <v-icon v-if="store.user?.preferences?.privacyMode" class="ml-1" size="large">mdi-incognito</v-icon>
                 <v-avatar class="ml-4" v-else-if="store.user?.profile?.urlAvatar" :size="mdAndUp ? 48 : 32" :image="store.user.profile.urlAvatar"></v-avatar>
+                <v-icon v-else class="ml-2">mdi-account-circle-outline</v-icon>
             </nuxt-link>
-            <v-btn color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" @click="logoutDialog = true" variant="text" rounded>
+            <v-btn color="info" class="ml-1 mr-n3 mr-md-0" title="Logout" aria-label="Logout" @click="logoutDialog = true" variant="text" rounded>
                 <v-icon>mdi-logout</v-icon>
                 <span v-if="!smAndDown" class="d-none d-md-inline text-caption">Logout</span>
             </v-btn>
         </v-app-bar>
 
-        <v-main>
+        <v-main id="main-content" tabindex="-1">
             <v-container class="width-wrapper" fluid>
                 <slot v-if="store.user" />
                 <ads-panel />
@@ -47,7 +63,7 @@
             </v-snackbar>
         </v-main>
 
-        <v-bottom-navigation class="d-md-none" color="primary" :active="smAndDown" :model-value="activeNavBtn" grow>
+        <v-bottom-navigation class="app-bottom-navigation d-md-none" color="primary" :active="smAndDown" :model-value="activeNavBtn" height="calc(64px + env(safe-area-inset-bottom))" aria-label="Main navigation" grow>
             <v-btn value="/dashboard" to="/dashboard" :active="isSection('/dashboard')">
                 <v-icon>mdi-home</v-icon>
                 <span>Home</span>
@@ -76,7 +92,7 @@
                     <v-toolbar-title>Logout</v-toolbar-title>
                     <v-spacer></v-spacer>
                     <v-toolbar-items>
-                        <v-btn icon="mdi-close" @click.stop="logoutDialog = false"></v-btn>
+                        <v-btn icon="mdi-close" aria-label="Close logout dialog" @click.stop="logoutDialog = false"></v-btn>
                     </v-toolbar-items>
                 </v-toolbar>
                 <v-card-text>
@@ -102,7 +118,7 @@
                     <v-toolbar-title>{{ store.errorTitle }}</v-toolbar-title>
                     <v-spacer></v-spacer>
                     <v-toolbar-items>
-                        <v-btn icon="mdi-close" @click.stop="hideErrorDialog"></v-btn>
+                        <v-btn icon="mdi-close" aria-label="Close error dialog" @click.stop="hideErrorDialog"></v-btn>
                     </v-toolbar-items>
                 </v-toolbar>
                 <v-card-text>

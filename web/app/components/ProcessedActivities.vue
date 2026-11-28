@@ -14,7 +14,7 @@
                     <td width="1" class="text-center table-align-top pr-0 pt-4">
                         <v-icon>{{ getSportIcon(activity.sportType) }}</v-icon>
                     </td>
-                    <td class="pt-2 pb-2 table-align-top" :class="{'text-no-wrap': mdAndUp}">
+                    <td class="pt-2 pb-2 table-align-top" :class="{'text-no-wrap': mdAndUp && !quickActions}">
                         <template v-if="!mdAndUp">
                             <div class="text-caption float-right text-right ml-2">
                                 {{ getDate(activity).format("ll") }}<br />
@@ -38,6 +38,12 @@
                             {{ getDate(activity).format("lll") }}
                             {{ activity.totalTime ? "- " + getDate(activity).add(activity.totalTime, "seconds").format("LT") : "" }}
                         </template>
+                        <div v-if="quickActions" class="activity-quick-actions">
+                            <v-btn :to="{path: '/activities/sync', query: {id: activity.id}}" :aria-label="`Sync ${activity.name || 'activity ' + activity.id}`" color="primary" prepend-icon="mdi-sync" variant="text" size="small">Sync</v-btn>
+                            <v-btn :to="{path: '/activities/debug', query: {id: activity.id}}" :aria-label="`Debug ${activity.name || 'activity ' + activity.id}`" color="secondary" prepend-icon="mdi-bug-outline" variant="text" size="small"
+                                >Debug</v-btn
+                            >
+                        </div>
                     </td>
                     <td class="pt-2 pb-2" v-if="mdAndUp" nowrap>
                         <div v-for="(recipe, id) in activity.recipes" :key="`${activity.id}-rm-${id}`">
@@ -66,6 +72,7 @@
 defineProps<{
     activities: any[]
     header?: boolean
+    quickActions?: boolean
 }>()
 
 const {mdAndUp} = useDisplay()
@@ -87,3 +94,17 @@ const getDate = (activity: any) => {
     return aDate
 }
 </script>
+
+<style scoped lang="scss">
+.activity-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0 0 -8px;
+
+    .v-btn {
+        min-height: 44px;
+        padding-inline: 8px;
+    }
+}
+</style>
