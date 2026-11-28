@@ -1,7 +1,7 @@
 <template>
     <v-app class="app-shell text-center">
         <a class="skip-link" href="#main-content">Skip to content</a>
-        <v-app-bar class="app-navigation" :height="smAndDown ? 64 : 76" elevation="0">
+        <v-app-bar class="app-navigation" :height="smAndDown ? 80 : 96" elevation="0">
             <v-toolbar-title class="mr-md-5 ml-0 flex-0-0">
                 <nuxt-link to="/dashboard" aria-label="Strautomator home">
                     <img src="/images/logo-round.svg" width="40" height="40" class="strautologo float-left" alt="" />

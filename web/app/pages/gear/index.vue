@@ -1,7 +1,14 @@
 <template>
     <div>
         <v-container fluid>
-            <h1>My Gear</h1>
+            <header class="app-page-heading">
+                <div>
+                    <div class="app-eyebrow">Ready for the next one</div>
+                    <h1>My Gear</h1>
+                    <p>Keep an eye on the kit that keeps you moving.</p>
+                </div>
+                <v-btn color="secondary" href="https://www.strava.com/settings/gear" target="strava" prepend-icon="mdi-open-in-new" variant="outlined" rounded="lg">Manage on Strava</v-btn>
+            </header>
             <template v-if="!isLoading && gearWithConfig.length == 0">
                 <p>With GearWear you can set up automated alerts for your expendable parts when they reach the target usage (distance or hours). To start, please create specific GearWear to your desired bikes and/or shoes below.</p>
             </template>

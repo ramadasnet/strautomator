@@ -2,10 +2,11 @@
     <div>
         <VueDraggable v-model="recipes" handle=".drag-handle" draggable=".sortablerecipe" :animation="250" ghost-class="drag-ghost" @update="recipeReordered" @start="dragging = true" @end="dragEnd">
             <transition-group type="transition" :name="!dragging ? 'flip-list' : null">
-                <v-card class="mb-5" :class="{sortablerecipe: !recipe.defaultFor}" v-for="(recipe, recipeIndex) in recipes" :key="recipe.id" variant="outlined">
+                <v-card class="automation-card mb-5" :class="{sortablerecipe: !recipe.defaultFor}" v-for="(recipe, recipeIndex) in recipes" :key="recipe.id" variant="outlined">
                     <v-hover v-slot="{isHovering, props}">
                         <nuxt-link v-bind="props" :to="'/automations/edit?id=' + recipe.id" :title="recipe.title">
                             <v-card-title class="bg-accent">
+                                <span class="automation-order">{{ String(recipeIndex + 1).padStart(2, "0") }}</span>
                                 <span>{{ recipe.title }}</span>
                                 <v-icon class="ml-2" color="secondary" v-if="route.query.new == recipe.id">mdi-new-box</v-icon>
                                 <v-icon class="ml-2" v-show="isHovering" size="small">mdi-pencil-outline</v-icon>

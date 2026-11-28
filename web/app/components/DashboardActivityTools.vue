@@ -2,10 +2,10 @@
     <section class="activity-tools" aria-labelledby="activity-tools-title">
         <div class="activity-tools-heading">
             <div>
-                <h2 id="activity-tools-title"><v-icon color="primary" size="20" class="mr-2">mdi-lightning-bolt-outline</v-icon>Activity tools</h2>
-                <p>One activity needs a little attention? Take it from here.</p>
+                <span class="activity-tools-eyebrow"><v-icon size="16">mdi-lightning-bolt-outline</v-icon>On demand</span>
+                <h2 id="activity-tools-title">Activity tools</h2>
+                <p>Run your rules again.<br />Or find out what happened.</p>
             </div>
-            <nuxt-link to="/activities/recent">Browse recent activities <v-icon size="16">mdi-arrow-right</v-icon></nuxt-link>
         </div>
         <form class="activity-tools-form" @submit.prevent="openActivity('sync')">
             <v-text-field
@@ -25,7 +25,7 @@
             </div>
         </form>
         <div class="activity-tools-footer">
-            <span>Sync runs your automations. Debug helps you see what happened.</span>
+            <nuxt-link to="/activities/recent">Browse recent activities <v-icon size="16">mdi-arrow-right</v-icon></nuxt-link>
             <div>
                 <nuxt-link to="/activities/batchsync">Batch processing</nuxt-link>
                 <nuxt-link to="/activities/fitupload">Upload FIT file</nuxt-link>
@@ -53,22 +53,27 @@ const openActivity = (tool: "sync" | "debug") => {
 
 <style scoped lang="scss">
 .activity-tools {
-    background: linear-gradient(115deg, rgba(255, 160, 0, 0.065), transparent 65%), #21201e;
-    border: 1px solid rgba(255, 160, 0, 0.18);
-    border-radius: 18px;
-    margin-bottom: 28px;
-    padding: 24px;
+    background: #2c2922;
+    border: 1px solid rgba(255, 191, 86, 0.28);
+    border-radius: 24px;
+    display: grid;
+    grid-template-columns: 0.8fr 1.8fr;
+    gap: 24px 32px;
+    padding: 28px 28px 0;
 
     h2 {
         align-items: center;
         display: flex;
-        font-size: 1rem;
+        font-size: 1.5rem;
         font-weight: 600;
+        letter-spacing: -0.035em;
+        margin-top: 6px;
     }
 
     p {
         color: var(--app-muted);
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
+        line-height: 1.6;
         margin: 6px 0 0;
     }
 
@@ -76,6 +81,16 @@ const openActivity = (tool: "sync" | "debug") => {
         color: rgb(var(--v-theme-secondary));
         font-size: 0.8125rem;
     }
+}
+
+.activity-tools-eyebrow {
+    align-items: center;
+    color: #ffc576;
+    display: flex;
+    font-size: 0.625rem;
+    gap: 4px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
 }
 
 .activity-tools-heading,
@@ -91,19 +106,22 @@ const openActivity = (tool: "sync" | "debug") => {
     align-items: start;
     display: grid;
     gap: 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    margin-top: 20px;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .activity-tools-buttons {
     display: flex;
     gap: 8px;
+    justify-content: flex-end;
 }
 
 .activity-tools-footer {
     color: var(--app-muted);
     font-size: 0.75rem;
-    margin-top: 14px;
+    border-top: 1px solid rgba(255, 191, 86, 0.14);
+    grid-column: 1 / -1;
+    margin-inline: -28px;
+    padding: 16px 28px;
 
     > div {
         display: flex;
@@ -114,7 +132,20 @@ const openActivity = (tool: "sync" | "debug") => {
 
 @media (max-width: 767px) {
     .activity-tools {
-        padding: 20px 16px;
+        gap: 20px;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 20px 16px 0;
+    }
+
+    .activity-tools h2 {
+        font-size: 1.25rem;
+    }
+    .activity-tools p br {
+        display: none;
+    }
+    .activity-tools-footer {
+        margin-inline: -16px;
+        padding: 16px;
     }
 
     .activity-tools-form {

@@ -1,55 +1,63 @@
 <template>
     <div>
         <v-container v-if="user" fluid>
-            <h1>Calendar Export</h1>
-            <v-card class="mt-5" variant="outlined">
+            <header class="app-page-heading">
+                <div>
+                    <div class="app-eyebrow">Your next adventure</div>
+                    <h1>Calendar Export</h1>
+                    <p>Your activities and events, in your own calendar.</p>
+                </div>
+                <v-icon color="secondary" size="40" aria-hidden="true">mdi-calendar-sync-outline</v-icon>
+            </header>
+            <v-card class="calendar-options mt-5" variant="outlined">
                 <v-card-text>
                     <p>
                         Strautomator can export your Strava activities, club events and gear component history using the iCal format.<br />
                         Please set your desired options, and then use the generated URL to subscribe.
                     </p>
 
-                    <div>
-                        <h3>What to export</h3>
-                        <v-radio-group class="mt-1" v-model="calendarType" :inline="mdAndUp">
-                            <v-radio label="Everything" value="all"></v-radio>
-                            <v-radio label="Only activities" value="activities"></v-radio>
-                            <v-radio label="Only club events" value="clubs"></v-radio>
-                            <v-radio label="Only gear history" value="gear"></v-radio>
-                        </v-radio-group>
+                    <div class="calendar-settings-grid">
+                        <div>
+                            <h3>What to export</h3>
+                            <v-radio-group class="mt-1" v-model="calendarType" :inline="mdAndUp">
+                                <v-radio label="Everything" value="all"></v-radio>
+                                <v-radio label="Only activities" value="activities"></v-radio>
+                                <v-radio label="Only club events" value="clubs"></v-radio>
+                                <v-radio label="Only gear history" value="gear"></v-radio>
+                            </v-radio-group>
+                        </div>
+                        <div>
+                            <h3>Sport types</h3>
+                            <v-radio-group class="mt-1" v-model="calendarSports" :inline="mdAndUp">
+                                <v-radio label="All sports" value="all"></v-radio>
+                                <v-radio label="Rides" value="Ride,MountainBikeRide,EBikeRide,EMountainBikeRide,VirtualRide"></v-radio>
+                                <v-radio label="Runs" value="Walk,Run,TrailRun,VirtualRun"></v-radio>
+                            </v-radio-group>
+                        </div>
+                        <div>
+                            <h3 class="mb-4">Other options</h3>
+                            <v-checkbox class="mt-n4" v-model="excludeCommutes" label="Exclude commutes" v-if="!['clubs', 'gear'].includes(calendarType)" density="compact" color="primary" />
+                            <v-checkbox class="mt-n4" v-model="excludeNotJoined" label="Only events I have joined" v-if="!['activities', 'gear'].includes(calendarType)" density="compact" color="primary" />
+                            <v-checkbox class="mt-n4" v-model="includeAllCountries" label="Include events outside my country" v-if="!['activities', 'gear'].includes(calendarType)" density="compact" color="primary" />
+                            <v-checkbox class="mt-n4" v-model="linkInDescription" label="Add event links on descriptions" density="compact" color="primary" />
+                            <v-checkbox class="mt-n4" v-model="compact" label="Compact descriptions" density="compact" color="primary" />
+                        </div>
+                        <div v-if="['all', 'activities'].includes(calendarType)">
+                            <h3>Date range</h3>
+                            <v-row class="mt-2" no-gutters>
+                                <v-col cols="5" md="2">
+                                    <v-text-field v-model="daysFrom" label="Past" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysFrom" hide-details variant="outlined" rounded density="compact"></v-text-field>
+                                </v-col>
+                                <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysFrom > maxDaysFrom">max {{ maxDaysFrom }}</v-col>
+                            </v-row>
+                            <v-row class="mt-3" no-gutters>
+                                <v-col cols="5" md="2">
+                                    <v-text-field v-model="daysTo" label="Future" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysTo" hide-details variant="outlined" rounded density="compact"></v-text-field>
+                                </v-col>
+                                <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysTo > maxDaysTo">max {{ maxDaysTo }}</v-col>
+                            </v-row>
+                        </div>
                     </div>
-                    <div>
-                        <h3>Sport types</h3>
-                        <v-radio-group class="mt-1" v-model="calendarSports" :inline="mdAndUp">
-                            <v-radio label="All sports" value="all"></v-radio>
-                            <v-radio label="Rides" value="Ride,MountainBikeRide,EBikeRide,EMountainBikeRide,VirtualRide"></v-radio>
-                            <v-radio label="Runs" value="Walk,Run,TrailRun,VirtualRun"></v-radio>
-                        </v-radio-group>
-                    </div>
-                    <div>
-                        <h3 class="mb-4">Other options</h3>
-                        <v-checkbox class="mt-n4" v-model="excludeCommutes" label="Exclude commutes" v-if="!['clubs', 'gear'].includes(calendarType)" density="compact" color="primary" />
-                        <v-checkbox class="mt-n4" v-model="excludeNotJoined" label="Only events I have joined" v-if="!['activities', 'gear'].includes(calendarType)" density="compact" color="primary" />
-                        <v-checkbox class="mt-n4" v-model="includeAllCountries" label="Include events outside my country" v-if="!['activities', 'gear'].includes(calendarType)" density="compact" color="primary" />
-                        <v-checkbox class="mt-n4" v-model="linkInDescription" label="Add event links on descriptions" density="compact" color="primary" />
-                        <v-checkbox class="mt-n4" v-model="compact" label="Compact descriptions" density="compact" color="primary" />
-                    </div>
-                    <div v-if="['all', 'activities'].includes(calendarType)">
-                        <h3>Date range</h3>
-                        <v-row class="mt-2" no-gutters>
-                            <v-col cols="5" md="2">
-                                <v-text-field v-model="daysFrom" label="Past" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysFrom" hide-details variant="outlined" rounded density="compact"></v-text-field>
-                            </v-col>
-                            <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysFrom > maxDaysFrom">max {{ maxDaysFrom }}</v-col>
-                        </v-row>
-                        <v-row class="mt-3" no-gutters>
-                            <v-col cols="5" md="2">
-                                <v-text-field v-model="daysTo" label="Future" class="ml-n1" type="number" suffix="days" min="1" :max="maxDaysTo" hide-details variant="outlined" rounded density="compact"></v-text-field>
-                            </v-col>
-                            <v-col cols="5" class="ml-1 mt-3 text-caption text-error" v-if="daysTo > maxDaysTo">max {{ maxDaysTo }}</v-col>
-                        </v-row>
-                    </div>
-
                     <div class="text-center text-md-left mt-5">
                         <v-btn color="primary" title="Subscribe to your Strava activities calendar" :href="'webcal://' + urlCalendar" rounded>
                             <v-icon start>mdi-calendar-check</v-icon>
@@ -306,3 +314,36 @@ onMounted(() => {
     }
 })
 </script>
+
+<style scoped lang="scss">
+.calendar-options > .v-card-text {
+    padding: 28px;
+}
+.calendar-settings-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > div {
+        background: rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--app-border);
+        border-radius: 16px;
+        padding: 20px;
+    }
+    h3 {
+        color: #eee6d7;
+        font-size: 0.9375rem;
+        margin-bottom: 16px;
+    }
+}
+@media (max-width: 767px) {
+    .calendar-options > .v-card-text {
+        padding: 20px 16px;
+    }
+    .calendar-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+        > div {
+            padding: 16px;
+        }
+    }
+}
+</style>
