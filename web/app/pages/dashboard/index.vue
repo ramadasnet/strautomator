@@ -1,36 +1,7 @@
 <template>
     <div>
         <v-container class="dashboard" fluid>
-            <header class="dashboard-heading">
-                <svg class="dashboard-route" viewBox="0 0 900 280" fill="none" aria-hidden="true">
-                    <path d="M-30 230C90 100 130 290 245 175S330 15 420 110s120 160 210 25S760 20 950 85" />
-                    <path d="M-30 255C90 125 130 315 245 200S330 40 420 135s120 160 210 25S760 45 950 110" />
-                    <path d="M-30 205C90 75 130 265 245 150S330-10 420 85s120 160 210 25S760-5 950 60" />
-                </svg>
-                <div class="dashboard-welcome">
-                    <div class="dashboard-eyebrow">Your dashboard <span v-if="user.isPro">PRO</span></div>
-                    <h1>Hi {{ user && !user.preferences.privacyMode && user.profile.firstName.length < 13 ? user.profile.firstName : "there" }}<span>.</span></h1>
-                    <p>Your activities. A little more automatic.</p>
-                    <v-btn color="secondary" to="/dashboard/charts" prepend-icon="mdi-chart-bar" variant="outlined" rounded="lg">View charts</v-btn>
-                </div>
-                <div class="dashboard-workflow" aria-label="How Strautomator works">
-                    <span class="dashboard-eyebrow">Less admin. More adventure.</span>
-                    <div>
-                        <span class="workflow-icon"><v-icon size="20">mdi-run</v-icon></span
-                        ><span>Record an activity<small>On Strava, Garmin or Wahoo</small></span>
-                    </div>
-                    <div>
-                        <span class="workflow-icon"><v-icon size="20">mdi-lightning-bolt-outline</v-icon></span
-                        ><span
-                            >Your rules take over<small>{{ recipes.length }} {{ recipes.length == 1 ? "automation" : "automations" }} configured</small></span
-                        >
-                    </div>
-                    <div>
-                        <span class="workflow-icon"><v-icon size="20">mdi-check</v-icon></span
-                        ><span>Make it yours<small>Names, gear, tags and more</small></span>
-                    </div>
-                </div>
-            </header>
+            <h1 class="d-sr-only">Dashboard</h1>
             <v-alert v-if="stravaStatus" color="error" border="top" class="mb-4">
                 <div class="font-weight-bold">Strava status: {{ stravaStatus }}</div>
                 <div>
@@ -73,7 +44,8 @@
                         ><v-icon>{{ user.preferences.privacyMode ? "mdi-incognito" : "mdi-medal-outline" }}</v-icon></span
                     >
                     <div>
-                        <small>{{ user.preferences.privacyMode ? "Your settings" : "Your best efforts" }}</small><strong>{{ user.preferences.privacyMode ? "Privacy mode" : "Personal records" }}</strong>
+                        <small>{{ user.preferences.privacyMode ? "Your settings" : "Your best efforts" }}</small
+                        ><strong>{{ user.preferences.privacyMode ? "Privacy mode" : "Personal records" }}</strong>
                     </div>
                     <v-icon class="overview-arrow" size="18">mdi-chevron-right</v-icon>
                 </nuxt-link>
@@ -88,11 +60,13 @@
                 <v-card class="dashboard-activities" variant="outlined">
                     <v-card-title class="bg-accent">
                         <div>
-                            <div class="dashboard-eyebrow">Made automatic</div>
                             <h2>Last automated activities</h2>
                         </div>
                         <v-spacer />
-                        <v-btn to="/activities/recent" color="secondary" variant="text" size="small" append-icon="mdi-arrow-right">All recent</v-btn>
+                        <div class="d-flex flex-wrap ga-2">
+                            <v-btn to="/dashboard/charts" color="secondary" variant="text" size="small" prepend-icon="mdi-chart-bar">View charts</v-btn>
+                            <v-btn to="/activities/recent" color="secondary" variant="text" size="small" append-icon="mdi-arrow-right">All recent</v-btn>
+                        </div>
                     </v-card-title>
                     <v-card-text>
                         <div v-if="activitiesError" role="status">
@@ -131,7 +105,6 @@
             <v-card v-if="!user?.preferences.privacyMode" class="dashboard-records" variant="outlined">
                 <v-card-title class="bg-accent"
                     ><div>
-                        <div class="dashboard-eyebrow">A little motivation</div>
                         <h2>Personal records</h2>
                     </div>
                     <v-spacer /><v-icon color="primary">mdi-medal-outline</v-icon></v-card-title
@@ -140,12 +113,14 @@
                     <template v-if="records">
                         <section v-for="recordEntry in records" :key="recordEntry[0]" class="record-sport" :aria-label="recordEntry[0] + ' records'">
                             <h3>
-                                <v-icon size="20">{{ getSportIcon(recordEntry[0]) }}</v-icon>{{ recordEntry[0] }}
+                                <v-icon size="20">{{ getSportIcon(recordEntry[0]) }}</v-icon
+                                >{{ recordEntry[0] }}
                             </h3>
                             <dl class="record-metrics">
                                 <div v-for="recordField in visibleRecordFields" :key="recordField">
                                     <dt>
-                                        <v-icon size="16">{{ getRecordIcon(recordField) }}</v-icon>{{ recordLabels[recordField] }}
+                                        <v-icon size="16">{{ getRecordIcon(recordField) }}</v-icon
+                                        >{{ recordLabels[recordField] }}
                                     </dt>
                                     <dd>{{ recordEntry[1][recordField] ? getRecordValue(recordEntry[1], recordField) : "—" }}</dd>
                                 </div>
@@ -289,97 +264,6 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.dashboard-heading {
-    align-items: center;
-    background: linear-gradient(110deg, #393021, #242321 62%, #292a25);
-    border: 1px solid rgba(255, 202, 109, 0.2);
-    border-radius: 28px;
-    display: flex;
-    gap: 32px;
-    justify-content: space-between;
-    margin-bottom: 24px;
-    overflow: hidden;
-    padding: 36px 40px;
-    position: relative;
-
-    h1 {
-        font-size: clamp(2.5rem, 5vw, 3.5rem);
-        letter-spacing: -0.06em;
-        margin: 8px 0;
-        span {
-            color: rgb(var(--v-theme-primary));
-        }
-    }
-    p {
-        color: var(--app-muted);
-        font-size: 1rem;
-        margin: 0 0 24px;
-    }
-}
-.dashboard-route {
-    color: #ffc365;
-    height: 100%;
-    left: 0;
-    opacity: 0.12;
-    pointer-events: none;
-    position: absolute;
-    top: 0;
-    width: 100%;
-    path {
-        stroke: currentColor;
-        stroke-width: 1;
-    }
-}
-.dashboard-welcome,
-.dashboard-workflow {
-    position: relative;
-}
-.dashboard-workflow {
-    border-left: 1px solid var(--app-border);
-    min-width: 260px;
-    padding-left: 32px;
-    > div {
-        align-items: center;
-        display: flex;
-        font-size: 0.875rem;
-        gap: 12px;
-        margin-top: 16px;
-    }
-    small {
-        color: var(--app-muted);
-        display: block;
-        font-size: 0.75rem;
-        margin-top: 2px;
-    }
-    .workflow-icon {
-        align-items: center;
-        background: rgba(255, 210, 125, 0.08);
-        border: 1px solid rgba(255, 210, 125, 0.16);
-        border-radius: 12px;
-        color: #ffcf87;
-        display: flex;
-        flex-shrink: 0;
-        height: 36px;
-        justify-content: center;
-        width: 36px;
-    }
-}
-.dashboard-eyebrow {
-    color: #c3b49a;
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    span {
-        background: rgba(255, 160, 0, 0.15);
-        border: 1px solid rgba(255, 160, 0, 0.3);
-        border-radius: 6px;
-        color: #ffcb7e;
-        letter-spacing: 0.06em;
-        margin-left: 8px;
-        padding: 3px 6px;
-    }
-}
 .dashboard-overview {
     display: grid;
     gap: 16px;
@@ -502,13 +386,6 @@ onMounted(() => {
     margin-top: 24px;
 }
 @media (max-width: 767px) {
-    .dashboard-heading {
-        border-radius: 24px;
-        padding: 28px 24px;
-    }
-    .dashboard-workflow {
-        display: none;
-    }
     .dashboard-overview {
         gap: 8px;
         > a {

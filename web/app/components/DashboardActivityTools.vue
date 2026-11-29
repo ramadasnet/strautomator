@@ -2,7 +2,6 @@
     <section class="activity-tools" aria-labelledby="activity-tools-title">
         <div class="activity-tools-heading">
             <div>
-                <span class="activity-tools-eyebrow"><v-icon size="16">mdi-lightning-bolt-outline</v-icon>On demand</span>
                 <h2 id="activity-tools-title">Activity tools</h2>
                 <p>Run your rules again. <br />Or find out what happened.</p>
             </div>
@@ -67,7 +66,6 @@ const openActivity = (tool: "sync" | "debug") => {
         font-size: 1.5rem;
         font-weight: 600;
         letter-spacing: -0.035em;
-        margin-top: 6px;
     }
 
     p {
@@ -81,16 +79,6 @@ const openActivity = (tool: "sync" | "debug") => {
         color: rgb(var(--v-theme-secondary));
         font-size: 0.8125rem;
     }
-}
-
-.activity-tools-eyebrow {
-    align-items: center;
-    color: #ffc576;
-    display: flex;
-    font-size: 0.625rem;
-    gap: 4px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .activity-tools-heading,

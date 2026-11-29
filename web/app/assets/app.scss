@@ -2,15 +2,70 @@
 @layer vuetify-overrides {
     // Include teleported dialogs, and override legacy rounded/rounded-lg utilities.
     body.signed-in-app {
+        --app-border: rgba(255, 255, 255, 0.1);
+        --app-muted: rgba(255, 255, 255, 0.64);
+        --app-surface: #252524;
+        --app-width: 1160px;
         --app-control-radius: 8px;
     }
     .signed-in-app .v-btn {
         border-radius: var(--app-control-radius) !important;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    .signed-in-app .v-btn--variant-elevated {
+        box-shadow: none;
+    }
+    .signed-in-app :is(a, button, .v-btn):focus-visible {
+        outline: 2px solid rgb(var(--v-theme-secondary));
+        outline-offset: 4px;
     }
     .signed-in-app .v-btn--icon {
         border-radius: 50% !important;
     }
     .signed-in-app .v-dialog {
+        // Dialogs teleport outside the app shell, so style their surfaces here.
+        .v-overlay__content > .v-card {
+            background: var(--app-surface);
+            border: 1px solid var(--app-border);
+            border-radius: 24px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+            > .v-toolbar {
+                background: rgba(255, 255, 255, 0.025) !important;
+                border-bottom: 1px solid var(--app-border);
+                color: #f6f1e7 !important;
+                padding-inline: 8px;
+                &.bg-error {
+                    color: rgb(var(--v-theme-error)) !important;
+                }
+                &.bg-removal {
+                    color: rgb(var(--v-theme-removal)) !important;
+                }
+            }
+            > .v-card-title {
+                font-size: 1.25rem !important;
+                font-weight: 600;
+                letter-spacing: -0.025em !important;
+                padding: 24px 24px 0;
+            }
+            > .v-card-text {
+                color: rgba(255, 255, 255, 0.8);
+                padding: 24px;
+            }
+        }
+        &.v-dialog--fullscreen .v-overlay__content > .v-card {
+            border: 0;
+            border-radius: 0;
+        }
+        .v-toolbar__content {
+            max-width: none !important;
+        }
+        .v-toolbar-title {
+            font-size: 1.0625rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
         // Toolbar titles already flex; an extra spacer steals their available width.
         .v-toolbar-title + .v-spacer {
             display: none;
@@ -27,12 +82,9 @@
         }
     }
     .app-shell {
-        --app-border: rgba(255, 255, 255, 0.1);
-        --app-muted: rgba(255, 255, 255, 0.64);
-        --app-surface: #252524;
         background: radial-gradient(ellipse at 0% 0%, rgba(255, 176, 58, 0.09), transparent 48%), #171817;
         .width-wrapper {
-            max-width: 1160px !important;
+            max-width: var(--app-width) !important;
             padding-top: 20px;
         }
         h1 {
@@ -41,14 +93,6 @@
             letter-spacing: -0.05em;
             line-height: 1.2;
             margin-bottom: 24px;
-        }
-        .v-btn {
-            font-weight: 600;
-            letter-spacing: 0;
-            text-transform: none;
-        }
-        .v-btn--variant-elevated {
-            box-shadow: none;
         }
         .v-card {
             border-radius: 24px;
@@ -71,6 +115,8 @@
         .v-alert {
             border-radius: 18px;
         }
+    }
+    .signed-in-app {
         .v-field--variant-outlined {
             background: rgba(0, 0, 0, 0.12);
             border-radius: 12px;
@@ -103,6 +149,8 @@
                 }
             }
         }
+    }
+    .app-shell {
         .v-table {
             background: transparent;
         }
@@ -114,12 +162,6 @@
         }
         .v-footer {
             background: transparent !important;
-        }
-        a:focus-visible,
-        button:focus-visible,
-        .v-btn:focus-visible {
-            outline: 2px solid rgb(var(--v-theme-secondary));
-            outline-offset: 4px;
         }
         .skip-link {
             background: #262626;
@@ -144,9 +186,10 @@
                     inset 0 1px 0 rgba(255, 255, 255, 0.05);
                 height: 68px !important;
                 margin: 12px auto 16px;
-                max-width: 1184px !important;
+                // Match the content inside the two nested 12px container gutters.
+                max-width: calc(var(--app-width) - 48px) !important;
                 padding: 0 20px;
-                width: calc(100% - 32px);
+                width: calc(100% - 48px);
             }
             .app-bar-brand {
                 font-size: 1.125rem;
@@ -225,31 +268,10 @@
                 margin: 0;
             }
         }
-        .app-eyebrow {
-            color: #d0b58b;
-            font-size: 0.625rem;
-            font-weight: 600;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-        }
         .app-page-actions {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-        }
-        .automation-order {
-            align-items: center;
-            background: rgba(255, 188, 83, 0.1);
-            border: 1px solid rgba(255, 188, 83, 0.18);
-            border-radius: 12px;
-            color: #ffcf87;
-            display: inline-flex;
-            flex-shrink: 0;
-            font-size: 0.875rem;
-            height: 40px;
-            justify-content: center;
-            margin-right: 16px;
-            width: 40px;
         }
         .automation-card > .v-card-text {
             padding: 24px;
@@ -264,6 +286,14 @@
         }
     }
     @media (max-width: 959px) {
+        .signed-in-app .v-dialog .v-overlay__content > .v-card {
+            > .v-card-title {
+                padding: 20px 16px 0;
+            }
+            > .v-card-text {
+                padding: 20px 16px;
+            }
+        }
         .app-shell {
             // Vuetify registers 64px; also reserve the floating bar's gap and safe area.
             .v-main {
@@ -325,6 +355,6 @@
     }
 }
 // Amber actions need dark labels; preserve the existing brand background.
-.app-shell .v-btn.bg-primary:not(.v-btn--disabled) {
+.signed-in-app .v-btn.bg-primary:not(.v-btn--disabled) {
     color: #211807 !important;
 }

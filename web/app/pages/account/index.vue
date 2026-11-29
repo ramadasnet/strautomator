@@ -260,7 +260,7 @@
                         </template>
                         <div v-else><nuxt-link to="/billing" title="Upgrade to PRO">Upgrade to PRO</nuxt-link> to get access to our MCP server.</div>
                     </div>
-                    <v-table>
+                    <v-table v-if="mcpSessions.length > 0">
                         <thead>
                             <tr>
                                 <th>Client</th>
@@ -268,18 +268,13 @@
                                 <th class="text-right"></th>
                             </tr>
                         </thead>
-                        <tbody v-if="mcpSessions.length > 0">
+                        <tbody>
                             <tr v-for="session in mcpSessions" :key="session.clientId">
                                 <td>{{ session.clientName }}</td>
                                 <td class="text-caption">Last authorized {{ $dayjs(session.dateLastAuth).format("lll") }}</td>
                                 <td class="text-right">
                                     <v-btn color="removal" title="Revoke access for this client" :loading="mcpRevoking == session.clientId" @click="revokeMcpSession(session)" variant="text" rounded size="x-small">Revoke</v-btn>
                                 </td>
-                            </tr>
-                        </tbody>
-                        <tbody v-else>
-                            <tr>
-                                <td colspan="3">You have no clients connected to the MCP server yet.</td>
                             </tr>
                         </tbody>
                     </v-table>

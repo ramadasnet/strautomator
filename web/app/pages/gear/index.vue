@@ -3,7 +3,6 @@
         <v-container fluid>
             <header class="app-page-heading">
                 <div>
-                    <div class="app-eyebrow">Ready for the next one</div>
                     <h1>My Gear</h1>
                     <p>Keep an eye on the kit that keeps you moving.</p>
                 </div>

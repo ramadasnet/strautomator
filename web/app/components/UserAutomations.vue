@@ -6,7 +6,6 @@
                     <v-hover v-slot="{isHovering, props}">
                         <nuxt-link v-bind="props" :to="'/automations/edit?id=' + recipe.id" :title="recipe.title">
                             <v-card-title class="bg-accent">
-                                <span class="automation-order">{{ String(recipeIndex + 1).padStart(2, "0") }}</span>
                                 <span>{{ recipe.title }}</span>
                                 <v-icon class="ml-2" color="secondary" v-if="route.query.new == recipe.id">mdi-new-box</v-icon>
                                 <v-icon class="ml-2" v-show="isHovering" size="small">mdi-pencil-outline</v-icon>

@@ -3,7 +3,6 @@
         <v-container v-if="user" fluid>
             <header class="app-page-heading">
                 <div>
-                    <div class="app-eyebrow">Your next adventure</div>
                     <h1>Calendar Export</h1>
                     <p>Your activities and events, in your own calendar.</p>
                 </div>

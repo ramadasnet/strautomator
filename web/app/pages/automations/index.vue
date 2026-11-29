@@ -3,7 +3,6 @@
         <v-container fluid>
             <header class="app-page-heading">
                 <div>
-                    <div class="app-eyebrow">Your rules</div>
                     <h1>Automations</h1>
                     <p>Make every activity a little more yours.</p>
                 </div>
