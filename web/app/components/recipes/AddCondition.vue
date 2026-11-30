@@ -234,16 +234,17 @@ const resetData = () => {
         })
     }
 
-    const garminProp = _.find(properties, {value: "garmin.sensor"})
-    if (garminProp && !currentUser.garmin && currentUser.isPro) {
-        garminProp.text += " (needs linked Garmin)"
-        garminProp.disabled = true
-    }
-
-    const wahooProp = _.find(properties, {value: "wahoo.sensor"})
-    if (wahooProp && !currentUser.wahoo && currentUser.isPro) {
-        wahooProp.text += " (needs linked Wahoo)"
-        wahooProp.disabled = true
+    // Disable Garmin and Wahoo properties if the PRO user has not linked the corresponding account.
+    if (currentUser.isPro) {
+        properties.forEach((prop: any) => {
+            if (prop.value.startsWith("garmin.") && !currentUser.garmin) {
+                prop.text += " (needs linked Garmin)"
+                prop.disabled = true
+            } else if (prop.value.startsWith("wahoo.") && !currentUser.wahoo) {
+                prop.text += " (needs linked Wahoo)"
+                prop.disabled = true
+            }
+        })
     }
 
     const spotifyProp = _.find(properties, {value: "spotify.track"})

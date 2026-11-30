@@ -598,6 +598,12 @@ class Decoder {
         }
 
         Object.keys(mesg).forEach((key) => {
+            // A valid single value coming directly from the file takes precedence over the expanded component.
+            // Array expansions (e.g. heart rate event timestamps) still replace it, as they carry the full series.
+            if (message[key] != null && mesg[key].rawFieldValue.length == 1 && !UtilsInternal.onlyInvalidValues(message[key].rawFieldValue, mesg[key].invalidValue)) {
+                return
+            }
+
             mesg[key].fieldValue = UtilsInternal.sanitizeValues(mesg[key].fieldValue)
             mesg[key].rawFieldValue = UtilsInternal.sanitizeValues(mesg[key].rawFieldValue)
 

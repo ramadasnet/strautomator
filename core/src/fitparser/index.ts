@@ -156,6 +156,22 @@ export class FitParser {
                 }
             }
 
+            // Respiration rates for the whole activity, with the average weighted by the session duration.
+            const respirationAvgs = sessions.filter((s) => _.isNumber(s.enhancedAvgRespirationRate))
+            if (respirationAvgs.length > 0) {
+                const totalWeight = _.sumBy(respirationAvgs, (s: any) => s.totalElapsedTime || 0)
+                const weightedSum = _.sumBy(respirationAvgs, (s: any) => s.enhancedAvgRespirationRate * (s.totalElapsedTime || 0))
+                fitFileActivity.respirationAvg = totalWeight > 0 ? weightedSum / totalWeight : _.meanBy(respirationAvgs, "enhancedAvgRespirationRate")
+            }
+            const respirationMaxes = sessions.map((s) => s.enhancedMaxRespirationRate).filter((v) => _.isNumber(v))
+            if (respirationMaxes.length > 0) {
+                fitFileActivity.respirationMax = _.max(respirationMaxes)
+            }
+            const respirationMins = sessions.map((s) => s.enhancedMinRespirationRate).filter((v) => _.isNumber(v))
+            if (respirationMins.length > 0) {
+                fitFileActivity.respirationMin = _.min(respirationMins)
+            }
+
             // Device-calculated descent. Prefer this over a Strava altitude estimate.
             const descents = sessions.map((s) => s.totalDescent).filter((v) => _.isNumber(v))
             if (descents.length > 0) {
@@ -264,7 +280,7 @@ export class FitParser {
         }
 
         // Round relevant fields.
-        for (let field of ["trainingLoad", "pedalSmoothness", "pedalTorqueEffect"]) {
+        for (let field of ["trainingLoad", "pedalSmoothness", "pedalTorqueEffect", "respirationAvg", "respirationMax", "respirationMin"]) {
             if (fitFileActivity[field]) {
                 fitFileActivity[field] = Math.round(fitFileActivity[field])
             }
