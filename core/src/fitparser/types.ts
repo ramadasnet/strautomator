@@ -30,6 +30,12 @@ export interface FitFileActivity {
     aerobicTrainingEffect?: number
     /** Anaerobic training effect. */
     anaerobicTrainingEffect?: number
+    /** Average respiration rate in breaths per minute. */
+    respirationAvg?: number
+    /** Maximum respiration rate in breaths per minute. */
+    respirationMax?: number
+    /** Minimum respiration rate in breaths per minute. */
+    respirationMin?: number
     /** Pedal L/R avg. torque effectiveness (0-100). */
     pedalTorqueEffect?: number
     /** Pedal L/R avg. smoothness (0-100). */

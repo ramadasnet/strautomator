@@ -89,6 +89,9 @@ export class FitParser {
                 trainingLoad: "trainingLoadPeak",
                 aerobicTrainingEffect: "totalTrainingEffect",
                 anaerobicTrainingEffect: "totalAnaerobicTrainingEffect",
+                respirationAvg: "enhancedAvgRespirationRate",
+                respirationMax: "enhancedMaxRespirationRate",
+                respirationMin: "enhancedMinRespirationRate",
                 pedalSmoothness: ["avgCombinedPedalSmoothness", "avgLeftPedalSmoothness", "avgRightPedalSmoothness"],
                 pedalTorqueEffect: ["avgLeftTorqueEffectiveness", "avgRightTorqueEffectiveness"],
                 pedalBalance: "leftRightBalance"
@@ -264,7 +267,7 @@ export class FitParser {
         }
 
         // Round relevant fields.
-        for (let field of ["trainingLoad", "pedalSmoothness", "pedalTorqueEffect"]) {
+        for (let field of ["trainingLoad", "pedalSmoothness", "pedalTorqueEffect", "respirationAvg", "respirationMax", "respirationMin"]) {
             if (fitFileActivity[field]) {
                 fitFileActivity[field] = Math.round(fitFileActivity[field])
             }
