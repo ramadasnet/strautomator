@@ -598,6 +598,11 @@ class Decoder {
         }
 
         Object.keys(mesg).forEach((key) => {
+            // A valid field coming directly from the file takes precedence over the expanded component.
+            if (message[key] != null && !UtilsInternal.onlyInvalidValues(message[key].rawFieldValue, mesg[key].invalidValue)) {
+                return
+            }
+
             mesg[key].fieldValue = UtilsInternal.sanitizeValues(mesg[key].fieldValue)
             mesg[key].rawFieldValue = UtilsInternal.sanitizeValues(mesg[key].rawFieldValue)
 
