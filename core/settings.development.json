@@ -7,7 +7,7 @@
         // Default Web port for web on development is 3000.
         "port": 3000,
         // Please set the app URL on your settings.secret.json file or via
-        // the $SMU_app_url environment variable. Webhooks will not work
+        // the $STR_app_url environment variable. Webhooks will not work
         // if you use localhost, as this endpoint needs to be public.
         "url": "http://localhost:3000/",
         // Open a tunnel with Cloudflare by default.
@@ -38,7 +38,7 @@
             // Token to be appended to the URL of GitHub webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This SHOULD be overriden by a secret token set via secret settings
-            // or via the SMU_github_api_urlToken environment variable.
+            // or via the STR_github_api_urlToken environment variable.
             "urlToken": "super-secret"
         }
     },
@@ -65,7 +65,7 @@
             // Token to be appended to the URL of PayPal webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This SHOULD be overriden by a secret token set via secret settings
-            // or via the SMU_paypal_api_urlToken environment variable.
+            // or via the STR_paypal_api_urlToken environment variable.
             "urlToken": "super-secret"
         },
         "billingPlan": {
@@ -92,11 +92,11 @@
             // Token to be appended to the URL of Strava webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This SHOULD be overriden by a secret token set via secret settings
-            // or via the SMU_strava_api_urlToken environment variable.
+            // or via the STR_strava_api_urlToken environment variable.
             "urlToken": "super-secret",
             // Default verification token to be sent by Strava on subcriptions.
             // This SHOULD be overriden by a secret token set via secret settings
-            // or via the SMU_strava_api_verifyToken environment variable.
+            // or via the STR_strava_api_verifyToken environment variable.
             "verifyToken": "strautotoken-for-the-winner"
         },
         // Shorter cache durations on dev.

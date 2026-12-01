@@ -34,11 +34,8 @@ export const coreStartup = (): Promise<void> => {
  */
 const run = async (): Promise<void> => {
     try {
-        // Settings are loaded synchronously at the beginning of the core startup,
-        // so the tunnel can be started right away while the rest is initializing.
-        const coreReady = startup()
+        await startup()
         startTunnel()
-        await coreReady
 
         // Enable logging unhandled exceptions and rejections.
         logger.setOptions({uncaughtExceptions: true, unhandledRejections: true})

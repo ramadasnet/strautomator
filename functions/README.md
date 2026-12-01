@@ -42,4 +42,4 @@ If you changed the core, run `make dev` once, as it copies the freshly compiled 
 
 The functions are deployed automatically, together with the web, when a new version tag is pushed. See the [cloudbuild.yaml](../cloudbuild.yaml) on the repository root for the full deployment specs. As Cloud Functions only receive the `functions` folder, the build packs the local core into a tarball and sets it as the `strautomator-core` dependency.
 
-Secrets are not part of the source code. At startup, the core downloads the encrypted `settings.secret.json` from the GCS bucket defined in the `SMU_gcp_downloadSettings_bucket` environment variable, and decrypts it using the `SMU_CRYPTO_KEY` environment variable.
+Secrets are not part of the source code. At startup, the core downloads the encrypted `settings.secret.json` from the GCS bucket defined in the `STR_gcp_downloadSettings_bucket` environment variable, and decrypts it using the `SMU_CRYPTO_KEY` environment variable.

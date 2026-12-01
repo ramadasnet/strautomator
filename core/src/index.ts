@@ -49,6 +49,7 @@ if (nodeEnv == "production" && process.env.JSON_LOGGING) {
 
 // Init settings.
 import setmeup = require("setmeup")
+import {loadInfisicalSecrets} from "./infisical"
 setmeup.readOnly = true
 
 // Init in-memory cache.
@@ -144,6 +145,7 @@ import dayjs from "./dayjs"
 
 // Flag if the server is shutting down.
 let terminating = false
+let infisicalReady: Promise<string[]>
 
 /**
  * Startup routine.
@@ -161,9 +163,21 @@ export const startup = async (quickStart?: boolean) => {
     try {
         setmeup.load([`${__dirname}/../settings.json`, `${__dirname}/../settings.${nodeEnv}.json`])
         setmeup.load()
-        setmeup.loadFromEnv()
+        setmeup.loadFromEnv("STR_")
 
         settings = setmeup.settings
+
+        if (!infisicalReady) {
+            if (!process.env.STR_INFISICAL_CLIENT_ID) {
+                logger.debug("Strautomator.startup", "Infisical not configured, skipping")
+            }
+            infisicalReady = loadInfisicalSecrets()
+        }
+        const infisicalKeys = await infisicalReady
+        if (infisicalKeys.some((key) => key.startsWith("STR_"))) {
+            setmeup.loadFromEnv("STR_")
+        }
+        delete settings.INFISICAL
 
         // Check basic settings.
         if (!settings.gcp.projectId) {
@@ -250,7 +264,7 @@ export const startup = async (quickStart?: boolean) => {
     const optionalModules = [garmin, gemini, komoot, lastfm, music, spotify, wahoo]
     await Promise.allSettled(optionalModules.map(initModule))
 
-    process.env.SMU_APP_STARTED = "1"
+    process.env.STR_APP_STARTED = "1"
 
     // Running locally? Setup the necessary cron jobs which are
     // otherwise defined as Cloud Functions in production.

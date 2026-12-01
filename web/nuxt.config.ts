@@ -5,10 +5,10 @@ import {stopDevTunnel} from "./server/utils/tunnel.ts"
 
 /**
  * Hosts allowed to access the dev server (for example via a tunnel), taken from the
- * app.url on the SMU_app_url env variable and on the local (gitignored) settings files.
+ * app.url on the STR_app_url env variable and on the local (gitignored) settings files.
  */
 const getDevAllowedHosts = (): string[] => {
-    const urls: string[] = [process.env.SMU_app_url]
+    const urls: string[] = [process.env.STR_app_url]
 
     for (const file of ["settings.local.json", "settings.secret.json"]) {
         if (!fs.existsSync(file)) continue
@@ -25,7 +25,7 @@ const getDevAllowedHosts = (): string[] => {
 }
 
 // Most of the server side settings are loaded at runtime via setmeup (settings.json,
-// settings.ENV.json and SMU_ environment variables), see server/utils/startup.ts.
+// settings.ENV.json and STR_ environment variables), see server/utils/startup.ts.
 export default defineNuxtConfig({
     compatibilityDate: "2026-06-01",
     telemetry: false,

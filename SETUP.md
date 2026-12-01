@@ -91,7 +91,7 @@ Strava pushes new activities to your instance through **webhooks**, so your inst
 
 The URL you choose becomes the `app.url` setting. **It must end with a trailing slash**, for example `https://strautomator.example.com/`.
 
-The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `SMU_app_url` environment variable, so you don't need to add the domain to any committed file.
+The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file.
 
 ### Option A: Named Cloudflare Tunnel (recommended)
 
@@ -229,7 +229,7 @@ All of these services are optional. **Many of them stop the app at startup if th
 | OpenWeatherMap                  | Weather (One Call 3.0 needs a subscription with a card on file) | https://home.openweathermap.org/users/sign_up                   | `weather.openweathermap.secret`                                                     | No (logs an error)      |
 | Visual Crossing                 | Weather                                                         | https://www.visualcrossing.com/sign-up                          | `weather.visualcrossing.secret`                                                     | No (logs an error)      |
 | LocationIQ                      | Extra geocoding provider                                        | https://locationiq.com/register                                 | `locationiq.token`                                                                  | No (logs a warning)     |
-| Amazon SES (or any SMTP server) | Emails                                                          | https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html | `mailer.from`, `mailer.smtp.host`, `mailer.smtp.auth.user`, `mailer.smtp.auth.pass` | No (emails are skipped) |
+| Cloudflare Email Service (default) | Emails                                                       | https://developers.cloudflare.com/email-service/ | `CLOUDFLARE_API_TOKEN` or `mailer.smtp.auth.pass` | No (emails are skipped) |
 | OpenRouter                      | AI-generated names and descriptions                             | https://openrouter.ai/settings/keys                             | `openrouter.api.key`                                                                | No (logs an error)      |
 | Gemini (Vertex AI)              | AI provider                                                     | Uses your GCP project (enable Vertex AI)                        | `gemini.location`                                                                   | No                      |
 | GitHub                          | Changelog and GitHub Sponsors                                   | https://github.com/settings/personal-access-tokens              | `github.api.token`, `github.api.urlToken`                                           | No                      |
@@ -256,13 +256,15 @@ Strautomator uses [SetMeUp](https://github.com/igoramadas/setmeup) for settings.
 2. `core/settings.<NODE_ENV>.json`, for example `settings.development.json`
 3. `web/settings.json` and `web/settings.<NODE_ENV>.json`, if they exist
 4. **`web/settings.secret.json`**: your credentials and secrets (git-ignored)
-5. **Environment variables** with the `SMU_` prefix, where each `_` separates a level. For example, `SMU_gcp_projectId` sets `gcp.projectId`, and `SMU_strava_api_clientSecret` sets `strava.api.clientSecret`.
-6. **`web/settings.local.json`**: loaded **only in development**, for non-sensitive local overrides (git-ignored)
+5. **Environment variables** with the `STR_` prefix, where each `_` separates a level. For example, `STR_gcp_projectId` sets `gcp.projectId`, and `STR_strava_api_clientSecret` sets `strava.api.clientSecret`. Rename old `SMU_*` app settings; SetMeUp's `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER` are unchanged.
+6. **[Infisical](core/README.md#settings)** (optional): fills in missing or empty environment variables once at startup. Changes require a restart.
+7. **`web/settings.local.json`**: loaded **only in development**, for non-sensitive local overrides (git-ignored)
+8. **GCS settings** (optional): the encrypted file in the configured bucket is loaded at startup and can override the previous sources.
 
 > **Important:**
 >
-> - `gcp.projectId` and `app.url` are validated **before** `settings.local.json` is loaded, so put them in `settings.secret.json` or in environment variables.
-> - In production, `settings.local.json` is **never loaded**. Put everything in `settings.secret.json` or in environment variables.
+> - `gcp.projectId` and `app.url` are validated **before** `settings.local.json` is loaded, so set them via `settings.secret.json`, environment variables, or Infisical.
+> - In production, `settings.local.json` is **never loaded**. Use one of the other settings sources instead.
 
 ### 7.1 Generate your secret tokens
 
@@ -363,7 +365,7 @@ Then replace its contents with the **minimal working configuration** below. It e
 
 > **Known cosmetic issue:** with `affiliates.server.url` set to `null`, GearWear notification emails contain a broken affiliate link. Nothing else is affected.
 
-To enable a service later, remove its `disabled` line and add its keys. For example, for email through Amazon SES:
+To enable a service later, remove its `disabled` line and add its keys. For email through the default Cloudflare SMTP profile, set `CLOUDFLARE_API_TOKEN` and use a Cloudflare-verified sender via `mailer.from`. An explicit `mailer.smtp.auth.pass` takes precedence. Custom SMTP profiles and `mailer.smtpFallback` require their own credentials. For example, to use Amazon SES as the primary:
 
 ```jsonc
 "mailer": {
@@ -471,7 +473,7 @@ export GOOGLE_APPLICATION_CREDENTIALS=/home/strautomator/gcp-strautomator.json
 npm start
 ```
 
-> **The API URL is resolved at runtime**, from `app.url` in your settings (or the `SMU_app_url` environment variable, which sets the same thing). You don't need it when building the frontend, and changing it later requires no rebuild.
+> **The API URL is resolved at runtime**, from `app.url` in your settings (or the `STR_app_url` environment variable, which sets the same thing). You don't need it when building the frontend, and changing it later requires no rebuild.
 
 ### 9.3 Keep it running with systemd
 
@@ -488,7 +490,7 @@ WorkingDirectory=/home/strautomator/strautomator/web
 Environment=NODE_ENV=production
 Environment=GOOGLE_APPLICATION_CREDENTIALS=/home/strautomator/gcp-strautomator.json
 # The app URL comes from app.url in settings.secret.json. Alternatively:
-# Environment=SMU_app_url=https://strautomator.example.com/
+# Environment=STR_app_url=https://strautomator.example.com/
 # Optional: Environment=SMU_CRYPTO_KEY=... if settings.secret.json is encrypted
 ExecStart=/usr/bin/npm start
 Restart=on-failure
@@ -517,7 +519,7 @@ docker run -d --name strautomator -p 8080:8080 \
     strautomator-web
 ```
 
-The app URL comes from `app.url` in `settings.secret.json` (or pass it as `-e SMU_app_url=...`). The image must be built from the repository root, as it compiles and bundles the local `core/` folder. Instead of building it yourself, you can also use the prebuilt `ghcr.io/ramadasnet/strautomator-web:latest` image (`linux/amd64` and `linux/arm64`), published from every change to `master`. The Makefile's `docker-build` target builds for `linux/arm64`. Use plain `docker build` to build for your own architecture.
+The app URL comes from `app.url` in `settings.secret.json` (or pass it as `-e STR_app_url=...`). The image must be built from the repository root, as it compiles and bundles the local `core/` folder. Instead of building it yourself, you can also use the prebuilt `ghcr.io/ramadasnet/strautomator-web:latest` image (`linux/amd64` and `linux/arm64`), published from every change to `master`. The Makefile's `docker-build` target builds for `linux/arm64`. Use plain `docker build` to build for your own architecture.
 
 ### Scheduled jobs
 
@@ -663,13 +665,13 @@ Inside the container, requests come from the Docker network gateway (usually `17
 
 ## 11. Troubleshooting
 
-To see more detail on any problem, set `"app": {"debug": true}` in `settings.local.json` (development) or `SMU_app_debug=true` (production).
+To see more detail on any problem, set `"app": {"debug": true}` in `settings.local.json` (development) or `STR_app_debug=true` (production).
 
 ### Startup fails immediately
 
 | Log message                                                                                | Cause                                                 | Fix                                                                                                                                                |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Missing the mandatory gcp.projectId setting` / `app.url setting`                          | Setting not set, or set only in `settings.local.json` | Put it in `settings.secret.json` or set `SMU_gcp_projectId` / `SMU_app_url`.                                                                       |
+| `Missing the mandatory gcp.projectId setting` / `app.url setting`                          | Setting not set, or set only in `settings.local.json` | Put it in `settings.secret.json` or set `STR_gcp_projectId` / `STR_app_url`.                                                                       |
 | `Failed to load settings, will exit` + `Unexpected token`                                  | Invalid JSON in a settings file                       | Check for trailing commas and missing quotes. `//` comments are allowed.                                                                           |
 | `Missing the mandatory paypal.api.clientId setting`                                        | PayPal enabled without keys                           | Add `"paypal": {"disabled": true}`.                                                                                                                |
 | `Missing the mandatory paddle.api.key setting` (or `paddle.webhookId`)                     | Paddle enabled without keys                           | Add `"paddlewrapper": {"disabled": true}`. **`paddle.disabled` doesn't work.**                                                                     |
@@ -701,7 +703,7 @@ To see more detail on any problem, set `"app": {"debug": true}` in `settings.loc
 | `Access denied` (401) on login or any `/api/` call; logs show `Missing CF-Ray header` | `api.requireCloudflare` is `true` but the traffic doesn't come through Cloudflare (localhost, direct IP, own proxy) | Browse through the Cloudflare URL, or set `"api": {"requireCloudflare": false}`.                       |
 | Login loops back to the home page, or the session is lost                             | You're browsing a different URL than `app.url` (for example `localhost` instead of the tunnel URL)                  | Always use the exact `app.url`.                                                                        |
 | Broken URLs like `https://example.comapi/...`                                         | `app.url` has no trailing slash                                                                                     | Add the trailing `/`.                                                                                  |
-| Frontend calls strautomator.com or the wrong host (production)                        | `app.url` is missing or wrong at runtime                                                                            | Set `app.url` in `settings.secret.json` (or the `SMU_app_url` env var) and restart. No rebuild needed. |
+| Frontend calls strautomator.com or the wrong host (production)                        | `app.url` is missing or wrong at runtime                                                                            | Set `app.url` in `settings.secret.json` (or the `STR_app_url` env var) and restart. No rebuild needed. |
 | Only you can log in; friends get an error from Strava                                 | The Strava app is in single-player mode                                                                             | Submit the app for review on https://www.strava.com/settings/api.                                      |
 | Maps or locations don't show                                                          | Maps API key restricted incorrectly, or APIs not enabled                                                            | Enable **Geocoding API** and **Maps Static API**, and don't use referrer restrictions.                 |
 

@@ -1,11 +1,13 @@
 // Strautomator Core: Mailer
 
+import {isDeepStrictEqual} from "node:util"
 import {EmailSendingOptions} from "./types"
 import {EmailBaseTemplate, EmailTemplates} from "./templates"
 import jaul from "jaul"
 import logger from "anyhow"
 import nodemailer = require("nodemailer")
 const settings = require("setmeup").settings
+const cloudflareSmtp = {host: "smtp.mx.cloudflare.net", port: 465, secure: true, auth: {user: "api_token"}}
 
 /**
  * Email manager.
@@ -47,12 +49,18 @@ export class Mailer {
             if (!settings.mailer.smtp) {
                 throw new Error("Missing the mailer.smtp server settings")
             }
-            if (!settings.mailer.smtp.auth.user || !settings.mailer.smtp.auth.pass) {
+            let smtp = settings.mailer.smtp
+            if (!smtp.auth?.pass && process.env.CLOUDFLARE_API_TOKEN) {
+                const {pass, ...auth} = smtp.auth || {}
+                if (isDeepStrictEqual({...smtp, auth}, cloudflareSmtp)) {
+                    smtp = {...smtp, auth: {...auth, pass: process.env.CLOUDFLARE_API_TOKEN}}
+                }
+            }
+            if (!smtp.auth?.user || !smtp.auth.pass) {
                 throw new Error("Missing user or pass on mailer.smtp.auth settings")
             }
 
             // Create and test the SMTP client.
-            const smtp = settings.mailer.smtp
             this.client = nodemailer.createTransport(smtp)
 
             // Validate connection only if quickStart was not set.

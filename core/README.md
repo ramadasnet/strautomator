@@ -67,9 +67,13 @@ Strautomator is using the [SetMeUp](https://github.com/igoramadas/setmeup) modul
 - **settings.secret.json** - private credentials and secrets, excluded from the Git repo
 - **GCS settings** - optional, will be downloaded from a Google Cloud Storage bucket on startup
 
-Additionally, you can also define settings via environment variables, prefixed by SMU and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$SMU_app_title`. To define `gcp.projectId`, use `$SMU_gcp_projectId`. And so on.
+Additionally, you can also define settings via environment variables, prefixed by STR and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$STR_app_title`. To define `gcp.projectId`, use `$STR_gcp_projectId`. And so on.
 
-If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$SMU_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
+Rename existing `SMU_*` app settings to `STR_*`; the old app prefix is no longer read. SetMeUp's own file encryption variables, `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER`, are unchanged.
+
+To also read secrets from Infisical at startup, set `STR_INFISICAL_CLIENT_ID`, `STR_INFISICAL_CLIENT_SECRET`, and `STR_INFISICAL_PROJECT_ID`. Optionally set `STR_INFISICAL_ENVIRONMENT` (default `prod`), `STR_INFISICAL_SECRET_PATH` (default `/`), and `STR_INFISICAL_SITE_URL` (default `https://app.infisical.com`). Name secrets like their corresponding environment variables (for example, `STR_app_url` or `CLOUDFLARE_API_TOKEN`). A nonempty environment variable takes precedence over its Infisical counterpart. Changes require a restart; secrets are not refreshed while the app is running.
+
+If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$STR_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
 
 Please note that settings specific to the web server, API and other web-specific features are defined on files directly on the [Strautomator Web](../web). Same procedure, same logic.
 

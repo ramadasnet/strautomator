@@ -72,7 +72,7 @@ All settings can be overridden at runtime with environment variables, and are pi
 docker run -e NUXT_ADMIN_ALLOWED_IPS="192.168.0.1" -e NUXT_PUBLIC_AUTH_EMAILS="admin@google.com" -p 3000:3000 strautomator-admin
 ```
 
-Variables can also be set in a `.env` file in the `admin` folder (git and Docker ignored, also used to pass `SMU_*` settings to the Core). It is loaded automatically by `make dev`, `npm run dev`, `npm run build` and `npm run preview`. When serving the production build directly, use `make serve`, which passes `--env-file-if-exists=.env` to Node (the [Dockerfile](Dockerfile) uses the same flag, but since `.env` is not copied into the image, pass variables with `docker run -e` or mount the file instead).
+Variables can also be set in a `.env` file in the `admin` folder (git and Docker ignored, also used to pass `STR_*` settings to the Core). It is loaded automatically by `make dev`, `npm run dev`, `npm run build` and `npm run preview`. When serving the production build directly, use `make serve`, which passes `--env-file-if-exists=.env` to Node (the [Dockerfile](Dockerfile) uses the same flag, but since `.env` is not copied into the image, pass variables with `docker run -e` or mount the file instead).
 
 ### IP restriction
 
