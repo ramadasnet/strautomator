@@ -36,6 +36,8 @@
         "url": "https://strautomator.com/",
         // Listen to all incoming connections by default.
         "ip": "0.0.0.0",
+        // Production uses the deployed endpoint rather than the local Cloudflare tunnel.
+        "tunnel": false,
         // Hashtag used on social media.
         "hashtag": "#strautomator.com",
         // Express trust proxy settings.
@@ -262,6 +264,18 @@
             "contactRepo": "ramadasnet/support",
             "username": "igoramadas"
         }
+    },
+    "infisical": {
+        // Set all three credentials to enable the startup-only secret load.
+        "clientId": null,
+        "clientSecret": null,
+        "projectId": null,
+        // Target Infisical environment, secret path and instance.
+        "environment": "prod",
+        "secretPath": "/",
+        "siteUrl": "https://app.infisical.com",
+        // Timeout in milliseconds for each Infisical request.
+        "timeout": 10000
     },
     "komoot": {
         "api": {

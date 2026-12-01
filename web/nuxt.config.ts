@@ -1,5 +1,6 @@
 import colors from "vuetify/util/colors"
 import fs from "node:fs"
+import setmeup from "setmeup"
 import {loadFile} from "setmeup/lib/utils.js"
 import {stopDevTunnel} from "./server/utils/tunnel.ts"
 
@@ -8,7 +9,7 @@ import {stopDevTunnel} from "./server/utils/tunnel.ts"
  * app.url on the STR_app_url env variable and on the local (gitignored) settings files.
  */
 const getDevAllowedHosts = (): string[] => {
-    const urls: string[] = [process.env.STR_app_url]
+    const urls: string[] = [setmeup.newInstance().loadFromEnv("STR_")?.app?.url]
 
     for (const file of ["settings.local.json", "settings.secret.json"]) {
         if (!fs.existsSync(file)) continue

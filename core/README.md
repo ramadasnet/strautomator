@@ -71,7 +71,19 @@ Additionally, you can also define settings via environment variables, prefixed b
 
 Rename existing `SMU_*` app settings to `STR_*`; the old app prefix is no longer read. SetMeUp's own file encryption variables, `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER`, are unchanged.
 
-To also read secrets from Infisical at startup, set `STR_INFISICAL_CLIENT_ID`, `STR_INFISICAL_CLIENT_SECRET`, and `STR_INFISICAL_PROJECT_ID`. Optionally set `STR_INFISICAL_ENVIRONMENT` (default `prod`), `STR_INFISICAL_SECRET_PATH` (default `/`), and `STR_INFISICAL_SITE_URL` (default `https://app.infisical.com`). Name secrets like their corresponding environment variables (for example, `STR_app_url` or `CLOUDFLARE_API_TOKEN`). A nonempty environment variable takes precedence over its Infisical counterpart. Changes require a restart; secrets are not refreshed while the app is running.
+To read secrets from Infisical at startup, configure SetMeUp's `infisical.*` settings in `settings.secret.json` or with the environment overrides below. Leave `infisical.clientId` unset to skip Infisical. Shared production defaults are in `settings.json`; development-specific overrides belong in `settings.development.json`. Do not commit credentials to either file.
+
+| Replace (if configured) | SetMeUp override | Default |
+| --- | --- | --- |
+| `STR_INFISICAL_CLIENT_ID` | `STR_infisical_clientId` | Unset |
+| `STR_INFISICAL_CLIENT_SECRET` | `STR_infisical_clientSecret` | Unset |
+| `STR_INFISICAL_PROJECT_ID` | `STR_infisical_projectId` | Unset |
+| `STR_INFISICAL_ENVIRONMENT` | `STR_infisical_environment` | `prod` |
+| `STR_INFISICAL_SECRET_PATH` | `STR_infisical_secretPath` | `/` |
+| `STR_INFISICAL_SITE_URL` | `STR_infisical_siteUrl` | `https://app.infisical.com` |
+| — | `STR_infisical_timeout` | `10000` ms per request |
+
+Infisical entries must be nested SetMeUp overrides such as `STR_app_url`. Do not store the Infisical bootstrap settings in Infisical itself. Use `STR_mailer_smtp_auth_pass` for an SMTP credential stored in Infisical; the shared `CLOUDFLARE_API_TOKEN` remains an unprefixed deployment environment variable. A nonempty environment variable takes precedence over its Infisical counterpart. Changes require a restart.
 
 If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$STR_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
 

@@ -159,25 +159,27 @@ export const startup = async (quickStart?: boolean) => {
     process.on("SIGTERM", shutdown)
 
     let settings: any
+    let defaultSmtp: Parameters<Mailer["init"]>[1]
 
     try {
-        setmeup.load([`${__dirname}/../settings.json`, `${__dirname}/../settings.${nodeEnv}.json`])
+        defaultSmtp = setmeup.load(`${__dirname}/../settings.json`).mailer.smtp
+        setmeup.load(`${__dirname}/../settings.${nodeEnv}.json`)
         setmeup.load()
         setmeup.loadFromEnv("STR_")
 
         settings = setmeup.settings
 
         if (!infisicalReady) {
-            if (!process.env.STR_INFISICAL_CLIENT_ID) {
+            if (!settings.infisical?.clientId) {
                 logger.debug("Strautomator.startup", "Infisical not configured, skipping")
             }
-            infisicalReady = loadInfisicalSecrets()
+            infisicalReady = loadInfisicalSecrets(settings.infisical)
         }
         const infisicalKeys = await infisicalReady
-        if (infisicalKeys.some((key) => key.startsWith("STR_"))) {
+        if (infisicalKeys.length) {
             setmeup.loadFromEnv("STR_")
         }
-        delete settings.INFISICAL
+        if (settings.infisical) settings.infisical.clientSecret = null
 
         // Check basic settings.
         if (!settings.gcp.projectId) {
@@ -244,11 +246,8 @@ export const startup = async (quickStart?: boolean) => {
             if (modSettings?.disabled) {
                 logger.warn("Strautomator.startup", module.constructor.name, "Skip, module is disabled on settings")
             } else {
-                if (quickStart) {
-                    module.init(quickStart)
-                } else {
-                    await module.init()
-                }
+                const ready = module === mailer ? mailer.init(quickStart, defaultSmtp) : module.init(quickStart)
+                if (!quickStart) await ready
             }
         } catch (ex) {
             logger.error("Strautomator.startup", "Failed to start a core module, will exit...", ex)

@@ -257,7 +257,7 @@ Strautomator uses [SetMeUp](https://github.com/igoramadas/setmeup) for settings.
 3. `web/settings.json` and `web/settings.<NODE_ENV>.json`, if they exist
 4. **`web/settings.secret.json`**: your credentials and secrets (git-ignored)
 5. **Environment variables** with the `STR_` prefix, where each `_` separates a level. For example, `STR_gcp_projectId` sets `gcp.projectId`, and `STR_strava_api_clientSecret` sets `strava.api.clientSecret`. Rename old `SMU_*` app settings; SetMeUp's `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER` are unchanged.
-6. **[Infisical](core/README.md#settings)** (optional): fills in missing or empty environment variables once at startup. Changes require a restart.
+6. **[Infisical](core/README.md#settings)** (optional): fills in missing or empty nested `STR_` settings once at startup. Bootstrap it with `STR_infisical_clientId`, `STR_infisical_clientSecret`, and `STR_infisical_projectId`. Changes require a restart.
 7. **`web/settings.local.json`**: loaded **only in development**, for non-sensitive local overrides (git-ignored)
 8. **GCS settings** (optional): the encrypted file in the configured bucket is loaded at startup and can override the previous sources.
 
