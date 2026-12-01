@@ -6,10 +6,11 @@ import {stopDevTunnel} from "./server/utils/tunnel.ts"
 
 /**
  * Hosts allowed to access the dev server (for example via a tunnel), taken from the
- * app.url on the STR_app_url env variable and on the local (gitignored) settings files.
+ * app.url in the environment or the local (gitignored) settings files.
  */
 const getDevAllowedHosts = (): string[] => {
-    const urls: string[] = [setmeup.newInstance().loadFromEnv("STR_")?.app?.url]
+    const prefix = process.env.STR_app_url === undefined && process.env.SMU_app_url !== undefined ? "SMU_" : "STR_"
+    const urls: string[] = [setmeup.newInstance().loadFromEnv(prefix)?.app?.url]
 
     for (const file of ["settings.local.json", "settings.secret.json"]) {
         if (!fs.existsSync(file)) continue

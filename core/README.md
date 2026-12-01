@@ -69,7 +69,7 @@ Strautomator is using the [SetMeUp](https://github.com/igoramadas/setmeup) modul
 
 Additionally, you can also define settings via environment variables, prefixed by STR and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$STR_app_title`. To define `gcp.projectId`, use `$STR_gcp_projectId`. And so on.
 
-Rename existing `SMU_*` app settings to `STR_*`; the old app prefix is no longer read. SetMeUp's own file encryption variables, `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER`, are unchanged.
+Rename existing `SMU_*` app settings to `STR_*`. If startup finds `SMU_app_url` or `SMU_strava_api_clientId` without its corresponding `STR_` variable, it warns and loads legacy `SMU_` settings first. Any `STR_` environment values still take precedence. SetMeUp's own file encryption variables, `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER`, are unchanged.
 
 To read secrets from Infisical at startup, configure SetMeUp's `infisical.*` settings in `settings.secret.json` or with the environment overrides below. Leave `infisical.clientId` unset to skip Infisical. Shared production defaults are in `settings.json`; development-specific overrides belong in `settings.development.json`. Do not commit credentials to either file.
 

@@ -165,6 +165,12 @@ export const startup = async (quickStart?: boolean) => {
         defaultSmtp = setmeup.load(`${__dirname}/../settings.json`).mailer.smtp
         setmeup.load(`${__dirname}/../settings.${nodeEnv}.json`)
         setmeup.load()
+
+        const {SMU_app_url, STR_app_url, SMU_strava_api_clientId, STR_strava_api_clientId} = process.env
+        if ((SMU_app_url !== undefined && STR_app_url === undefined) || (SMU_strava_api_clientId !== undefined && STR_strava_api_clientId === undefined)) {
+            logger.warn("Strautomator.startup", "The SMU_ settings prefix is deprecated. Rename SMU_ app settings to STR_. Loading legacy settings for compatibility.")
+            setmeup.loadFromEnv("SMU_")
+        }
         setmeup.loadFromEnv("STR_")
 
         settings = setmeup.settings
