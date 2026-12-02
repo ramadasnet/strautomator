@@ -91,7 +91,7 @@ Strava pushes new activities to your instance through **webhooks**, so your inst
 
 The URL you choose becomes the `app.url` setting. **It must end with a trailing slash**, for example `https://strautomator.example.com/`.
 
-The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file. The list is built before Infisical secrets are loaded, so if you use the tunnel and `app.url` comes only from Infisical, also set `STR_app_url` locally (environment or `settings.local.json`), otherwise the dev server rejects the tunnel hostname.
+The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file. The list is built before Infisical secrets are loaded, so if you use the tunnel and `app.url` comes only from Infisical, also set it locally: the `STR_app_url` environment variable, or `app.url` in `web/settings.local.json`, otherwise the dev server rejects the tunnel hostname.
 
 ### Option A: Named Cloudflare Tunnel (recommended)
 
@@ -229,7 +229,7 @@ All of these services are optional. **Many of them stop the app at startup if th
 | OpenWeatherMap                  | Weather (One Call 3.0 needs a subscription with a card on file) | https://home.openweathermap.org/users/sign_up                   | `weather.openweathermap.secret`                                                     | No (logs an error)      |
 | Visual Crossing                 | Weather                                                         | https://www.visualcrossing.com/sign-up                          | `weather.visualcrossing.secret`                                                     | No (logs an error)      |
 | LocationIQ                      | Extra geocoding provider                                        | https://locationiq.com/register                                 | `locationiq.token`                                                                  | No (logs a warning)     |
-| Cloudflare Email Service (default) | Emails                                                       | https://developers.cloudflare.com/email-service/ | `CLOUDFLARE_API_TOKEN` or `mailer.smtp.auth.pass` | No (emails are skipped) |
+| Cloudflare Email Service (default) | Emails                                                       | https://developers.cloudflare.com/email-service/ | `CLOUDFLARE_API_TOKEN` or `mailer.smtp.auth.pass`, plus `mailer.from` (verified sender) | No (emails are skipped) |
 | OpenRouter                      | AI-generated names and descriptions                             | https://openrouter.ai/settings/keys                             | `openrouter.api.key`                                                                | No (logs an error)      |
 | Gemini (Vertex AI)              | AI provider                                                     | Uses your GCP project (enable Vertex AI)                        | `gemini.location`                                                                   | No                      |
 | GitHub                          | Changelog and GitHub Sponsors                                   | https://github.com/settings/personal-access-tokens              | `github.api.token`, `github.api.urlToken`                                           | No                      |
