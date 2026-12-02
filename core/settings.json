@@ -305,7 +305,7 @@
         "contact": "info@strautomator.com",
         // The default "from" on sent emails should be set on settings.secret.json file
         // or via the STR_mailer_from environment variable.
-        "from": "noreply@strautomator.com",
+        "from": "info@strautomator.com",
         // Optional BCC address to be added to all sent emails.
         "bcc": null,
         // Max number of allowed email failures before taking action.
