@@ -49,7 +49,6 @@ if (nodeEnv == "production" && process.env.JSON_LOGGING) {
 
 // Init settings.
 import setmeup = require("setmeup")
-import {loadInfisicalSecrets} from "./infisical"
 setmeup.readOnly = true
 
 // Init in-memory cache.
@@ -145,7 +144,7 @@ import dayjs from "./dayjs"
 
 // Flag if the server is shutting down.
 let terminating = false
-let infisicalReady: Promise<string[]>
+let infisicalReady: ReturnType<typeof setmeup.loadFromInfisical>
 
 /**
  * Startup routine.
@@ -167,9 +166,9 @@ export const startup = async (quickStart?: boolean, onSettingsReady?: () => void
         setmeup.load(`${__dirname}/../settings.${nodeEnv}.json`)
         setmeup.load()
 
-        const {SMU_app_url, STR_app_url, SMU_strava_api_clientId, STR_strava_api_clientId} = process.env
-        if ((SMU_app_url !== undefined && STR_app_url === undefined) || (SMU_strava_api_clientId !== undefined && STR_strava_api_clientId === undefined)) {
-            logger.warn("Strautomator.startup", "The SMU_ settings prefix is deprecated. Rename SMU_ app settings to STR_. Loading legacy settings for compatibility.")
+        const legacyKeys = Object.keys(process.env).filter((key) => key.startsWith("SMU_") && !key.startsWith("SMU_CRYPTO_") && !key.startsWith("SMU_INFISICAL_") && key !== "SMU_APP_STARTED" && process.env[`STR_${key.slice(4)}`] === undefined)
+        if (legacyKeys.length) {
+            logger.warn("Strautomator.startup", `The SMU_ settings prefix is deprecated. Rename these app settings to STR_: ${legacyKeys.join(", ")}. Loading legacy settings for compatibility.`)
             setmeup.loadFromEnv("SMU_")
         }
         setmeup.loadFromEnv("STR_")
@@ -177,16 +176,27 @@ export const startup = async (quickStart?: boolean, onSettingsReady?: () => void
         settings = setmeup.settings
 
         if (!infisicalReady) {
-            if (!settings.infisical?.clientId) {
+            const config = settings.infisical
+            if (config?.clientId) {
+                if (!config.clientSecret || !config.projectId) {
+                    throw new Error("infisical.clientSecret and infisical.projectId are required when infisical.clientId is set")
+                }
+                infisicalReady = setmeup.newInstance().loadFromInfisical(config)
+            } else {
                 logger.debug("Strautomator.startup", "Infisical not configured, skipping")
+                infisicalReady = Promise.resolve(null)
             }
-            infisicalReady = loadInfisicalSecrets(settings.infisical)
         }
-        const infisicalKeys = await infisicalReady
-        if (infisicalKeys.length) {
+        const infisicalSettings = await infisicalReady
+        if (infisicalSettings) {
+            const {infisical, ...appSettings} = infisicalSettings
+            setmeup.loadJson(appSettings)
             setmeup.loadFromEnv("STR_")
         }
-        if (settings.infisical) settings.infisical.clientSecret = null
+        if (settings.infisical) {
+            delete process.env.STR_infisical_clientSecret
+            settings.infisical.clientSecret = null
+        }
 
         // Check basic settings.
         if (!settings.gcp.projectId) {

@@ -69,7 +69,7 @@ Strautomator is using the [SetMeUp](https://github.com/igoramadas/setmeup) modul
 
 Additionally, you can also define settings via environment variables, prefixed by STR and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$STR_app_title`. To define `gcp.projectId`, use `$STR_gcp_projectId`. And so on.
 
-Rename existing `SMU_*` app settings to `STR_*`. If startup finds `SMU_app_url` or `SMU_strava_api_clientId` without its corresponding `STR_` variable, it warns and loads legacy `SMU_` settings first. Any `STR_` environment values still take precedence. SetMeUp's own file encryption variables, `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER`, are unchanged.
+Rename existing `SMU_*` app settings to `STR_*`. If any legacy app variable has no corresponding `STR_` variable, startup lists the unmatched names in a warning and loads legacy `SMU_` settings first. `STR_` environment values still take precedence. SetMeUp's built-in `SMU_CRYPTO_*` and `SMU_INFISICAL_*` controls and the old internal `SMU_APP_STARTED` marker do not trigger the fallback. Leave `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER` unchanged.
 
 To read secrets from Infisical at startup, configure SetMeUp's `infisical.*` settings in `settings.secret.json` or with the environment overrides below. Leave `infisical.clientId` unset to skip Infisical. Shared production defaults are in `settings.json`; development-specific overrides belong in `settings.development.json`. Do not commit credentials to either file.
 
@@ -81,9 +81,8 @@ To read secrets from Infisical at startup, configure SetMeUp's `infisical.*` set
 | `STR_INFISICAL_ENVIRONMENT` | `STR_infisical_environment` | `prod` |
 | `STR_INFISICAL_SECRET_PATH` | `STR_infisical_secretPath` | `/` |
 | `STR_INFISICAL_SITE_URL` | `STR_infisical_siteUrl` | `https://app.infisical.com` |
-| — | `STR_infisical_timeout` | `10000` ms per request |
 
-Infisical entries must be nested SetMeUp overrides such as `STR_app_url`. Do not store the Infisical bootstrap settings in Infisical itself. Use `STR_mailer_smtp_auth_pass` for an SMTP credential stored in Infisical; the shared `CLOUDFLARE_API_TOKEN` remains an unprefixed deployment environment variable. A nonempty environment variable takes precedence over its Infisical counterpart. Changes require a restart.
+Use SetMeUp's unprefixed nested keys in Infisical: rename `STR_app_url` to `app_url`, `STR_mailer_smtp_auth_pass` to `mailer_smtp_auth_pass`, and similarly remove `STR_` from any other Infisical entries. Deployment environment variables still need `STR_`. Do not store the Infisical bootstrap settings in Infisical itself. Remove `STR_infisical_timeout` if set; SetMeUp uses a fixed 10-second request timeout. The shared `CLOUDFLARE_API_TOKEN` remains an unprefixed deployment environment variable. `STR_` overrides Infisical even when the variable is empty. Changes require a restart.
 
 If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$STR_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
 

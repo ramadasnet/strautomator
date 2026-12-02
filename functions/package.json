@@ -24,7 +24,7 @@
     },
     "peerDependencies": {
         "anyhow": "^4.0.0",
-        "setmeup": "^2.0.0"
+        "setmeup": "^2.1.1"
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {

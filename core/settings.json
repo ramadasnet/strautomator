@@ -273,9 +273,7 @@
         // Target Infisical environment, secret path and instance.
         "environment": "prod",
         "secretPath": "/",
-        "siteUrl": "https://app.infisical.com",
-        // Timeout in milliseconds for each Infisical request.
-        "timeout": 10000
+        "siteUrl": "https://app.infisical.com"
     },
     "komoot": {
         "api": {
