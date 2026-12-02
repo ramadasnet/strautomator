@@ -91,7 +91,7 @@ Strava pushes new activities to your instance through **webhooks**, so your inst
 
 The URL you choose becomes the `app.url` setting. **It must end with a trailing slash**, for example `https://strautomator.example.com/`.
 
-The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file.
+The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file. The list is built before Infisical secrets are loaded, so if you use the tunnel and `app.url` comes only from Infisical, also set `STR_app_url` locally (environment or `settings.local.json`), otherwise the dev server rejects the tunnel hostname.
 
 ### Option A: Named Cloudflare Tunnel (recommended)
 
