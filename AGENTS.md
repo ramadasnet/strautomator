@@ -1,8 +1,8 @@
 # Base instructions
 
 - For a brief overview of what this project is, how it works and how it should be updated in general, read the file `README-agents.md` first.
-- Avoid editing files via `python -c`/heredoc. Prefer using the edit tool.
-- Prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
+- Editing files: prefer using the harness edit tool, if there's one available.
+- Grep: prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
 
 # Code Style
 
