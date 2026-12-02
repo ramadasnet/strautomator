@@ -150,8 +150,9 @@ let infisicalReady: Promise<string[]>
 /**
  * Startup routine.
  * @param quickStart Quick start modules will not wait and do less live requests.
+ * @param onSettingsReady Called once the final settings are loaded, before initializing feature modules.
  */
-export const startup = async (quickStart?: boolean) => {
+export const startup = async (quickStart?: boolean, onSettingsReady?: () => void) => {
     logger.info("Strautomator.startup", `PID ${process.pid}`)
 
     // Set it to gracefully shutdown.
@@ -239,6 +240,8 @@ export const startup = async (quickStart?: boolean) => {
         logger.error("Strautomator.startup", "Failed to load settings from the storage bucket", ex)
         return process.exit(1)
     }
+
+    if (typeof onSettingsReady === "function") onSettingsReady()
 
     // Start the database before other modules.
     await database.init()

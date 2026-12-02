@@ -34,8 +34,7 @@ export const coreStartup = (): Promise<void> => {
  */
 const run = async (): Promise<void> => {
     try {
-        await startup()
-        startTunnel()
+        await startup(false, startTunnel)
 
         // Enable logging unhandled exceptions and rejections.
         logger.setOptions({uncaughtExceptions: true, unhandledRejections: true})
