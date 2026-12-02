@@ -45,10 +45,3 @@ parseMessage = (args: any[], jsonMode = false): string => {
 
 - **Unit tests are not as important in this day and age!** If the repository already has some unit tests, you can add further tests but **only** if a specific code path can cause a P0 / P1 event. There's no need to create unit tests covering every single corner case.
 - E2E testing is still desired and should be performed, when necessary.
-
-## Migrations
-
-- If the system is flagged as **not** in production, do not create any data migrations. If you are unsure, ask the user first before creating migrations.
-- If a schema or data migration is deemed necessary for backward compatibility, check if the system has a migration mechanism in place already. If it has, use it.
-- If no migration mechanism is implemented yet, create one first so it can be reused in the future for other migrations.
-- Create a rollback plan for migrations to allow reverting the changes during development and testing.

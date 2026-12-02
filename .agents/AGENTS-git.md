@@ -15,6 +15,7 @@
 - **Do NOT add attributions to commit messages or PR descriptions**. No need to write "Made with Cursor" or "Made with Claude" or made with whatever. That includes the `Co-authored-by` attribution, which should not be added.
 - If you make a mistake and violate any of the rules above, for example by not following the description pattern, try fixing it on the same PR. If not possible at all, you should close the invalid PR and open a new one.
 - When committing new meaningful changes to an existing PR, make sure to update the PR details to reflects these changes (description, adding new screenshots and deleting old ones, etc).
+- If this project is being deployed via GitHub Actions, make sure to update the package version (more info on the `AGENTS-versioning.md` file) and changelog accordingly.
 
 ### Sample Good PR Description
 
