@@ -200,7 +200,7 @@
                 </v-card>
             </template>
 
-            <v-alert v-for="(warning, index) in automationLinkWarnings" :key="index" class="mt-4" type="warning" variant="outlined">{{ warning }}</v-alert>
+            <v-alert v-for="(warning, index) in automationLinkWarnings" :key="index" class="mt-4" type="warning" icon="mdi-alert-outline" variant="outlined">{{ warning }}</v-alert>
 
             <v-card v-if="!recipe.defaultFor && recipe.conditions.length > 1" class="mt-4" variant="outlined">
                 <v-card-title>Logical operators</v-card-title>
