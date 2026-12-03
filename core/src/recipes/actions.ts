@@ -1178,6 +1178,7 @@ export const aiGenerateAction = async (user: UserData, activity: StravaActivity,
 export const toggleGearComponents = async (user: UserData, activity: StravaActivity, recipe: RecipeData, actions: RecipeAction[]): Promise<boolean> => {
     try {
         const updatedGear: {[id: string]: {config: GearWearConfig; toggledComponents: GearWearComponent[]}} = {}
+        let success = true
 
         // Iterate over each GearWear based action, and keep the updated stuff in the updatedGear object
         // so we can updated everything at once later on (to avoid possible repeated updates to the same GearWear).
@@ -1213,6 +1214,7 @@ export const toggleGearComponents = async (user: UserData, activity: StravaActiv
                 }
             } catch (actionEx) {
                 failedAction(user, activity, recipe, action, actionEx)
+                success = false
             }
         }
 
@@ -1221,7 +1223,7 @@ export const toggleGearComponents = async (user: UserData, activity: StravaActiv
             await gearwear.upsert(user, updatedGear[gearId].config, updatedGear[gearId].toggledComponents)
         }
 
-        return true
+        return success
     } catch (ex) {
         logger.error("Recipes.actions.toggleGearComponents", logHelper.user(user), logHelper.activity(activity), ex)
         return false

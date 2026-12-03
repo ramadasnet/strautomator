@@ -284,7 +284,7 @@
                     Duplicate
                 </v-btn>
                 <br v-if="!mdAndUp" />
-                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro && !hasAutomationLink(editedRecipe)" :disabled="!valid" @click="shareRecipe(recipe)" rounded variant="outlined">
+                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro && !hasAutomationLink(editedRecipe)" :disabled="!valid" @click="share" rounded variant="outlined">
                     <v-icon start>mdi-share-variant</v-icon>
                     Share
                 </v-btn>
@@ -565,6 +565,18 @@ const validateJson = (data: any) => {
 const validateForm = async (): Promise<boolean> => {
     const result = await form.value?.validate()
     return typeof result == "boolean" ? result : !!result?.valid
+}
+
+/**
+ * Share the automation, applying pending JSON edits first so the shared payload matches the edited draft.
+ */
+const share = async () => {
+    if (asJson.value) {
+        updateJson()
+        if (jsonErrors.value.length > 0) return
+    }
+    if (hasAutomationLink(recipe.value)) return
+    await shareRecipe(recipe.value)
 }
 
 /**
