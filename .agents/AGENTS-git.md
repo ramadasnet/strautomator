@@ -7,6 +7,7 @@
 
 - PRs can only be opened if the repo is building successfully. If it fails to build, troubleshoot and fix the issue first.
 - Complex PRs with lots of new features and many considerable changes to the codebase, which might still need tweaks, must be created as "draft". Other PRs can be created as "ready to review" directly.
+- Do not prefix branch names with the agent / model used. Branch names must be short and made by the keywords that describe what's being implemented.
 - The PR title must be short and have a maximum of 10 words.
 - The PR description MUST be split into the following sections: `New features`, `Breaking changes`, `Other changes`. If there are no new features or no breaking changes, do not create these sections. If only minor changes are present, use just `Changes` instead of `Other changes`.
 - If the PR is changing the frontend in a meaningful way, or if it's a small PR that has nothing but frontend updates, include screenshots showcasing the changes, under a section `Screenshots`. Use the branch `pr-assets` for uploaded screenshots. Make sure to delete locally created screenshots once they have been uploaded.
