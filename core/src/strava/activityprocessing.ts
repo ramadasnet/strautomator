@@ -27,7 +27,7 @@ const settings = require("setmeup").settings
 
 // Queue state fields, removed once a queued activity is done.
 const queueFields = ["queued", "batch", "dateQueued", "processing", "dateProcessing", "retryCount", "timeoutCount", "webhookAction", "webhookActions"]
-const maxAutomationLinks = 5
+const maxChainedRuns = 5
 
 /**
  * Strava activity processing manager.
@@ -286,36 +286,46 @@ export class StravaActivityProcessing {
 
             // A chain uses the same eligible recipes and in-memory activity as the main pass.
             const eligibleRecipes = new Map(sortedRecipes.map((recipe) => [recipe.id, recipe]))
-            for (const root of sortedRecipes) {
-                let recipe = root
-                let stop = false
-                for (let depth = 0; recipe && !recipeIds.has(recipe.id); depth++) {
-                    signal?.throwIfAborted()
-                    try {
-                        const result = await recipes.evaluate(user, recipe.id, activity)
-                        signal?.throwIfAborted()
-                        if (!result) break
-
-                        recipeIds.add(recipe.id)
-                        if (recipe.killSwitch) {
-                            debugLogger("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Recipe ${recipe.id} kill switch`)
-                            stop = true
-                        }
-                        if (!result.nextRecipeId) break
-                        if (depth >= maxAutomationLinks) {
-                            logger.warn("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Automation chain reached ${maxAutomationLinks} links`)
-                            break
-                        }
-                        recipe = eligibleRecipes.get(result.nextRecipeId)
-                        if (!recipe) {
-                            logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Linked automation ${result.nextRecipeId} not found or not eligible, chain stopped`)
-                        }
-                    } catch (innerEx) {
-                        signal?.throwIfAborted()
-                        logger.error("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, logHelper.recipe(recipe), innerEx)
-                        break
+            let chainedRuns = 0
+            let chainLimitLogged = false
+            let stop = false
+            const runRecipe = async (recipe: RecipeData, linked = false): Promise<void> => {
+                signal?.throwIfAborted()
+                if (recipeIds.has(recipe.id)) return
+                if (linked && chainedRuns >= maxChainedRuns) {
+                    if (!chainLimitLogged) {
+                        logger.warn("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Activity reached the limit of ${maxChainedRuns} chained automation runs`)
+                        chainLimitLogged = true
                     }
+                    return
                 }
+
+                try {
+                    const result = await recipes.evaluate(user, recipe.id, activity)
+                    signal?.throwIfAborted()
+                    if (!result) return
+
+                    recipeIds.add(recipe.id)
+                    if (linked) chainedRuns++
+                    if (recipe.killSwitch) {
+                        debugLogger("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Recipe ${recipe.id} kill switch`)
+                        stop = true
+                    }
+                    for (const targetId of result.nextRecipeIds) {
+                        const target = eligibleRecipes.get(targetId)
+                        if (target) {
+                            await runRecipe(target, true)
+                        } else {
+                            logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Linked automation ${targetId} not found or not eligible, link skipped`)
+                        }
+                    }
+                } catch (innerEx) {
+                    signal?.throwIfAborted()
+                    logger.error("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, logHelper.recipe(recipe), innerEx)
+                }
+            }
+            for (const root of sortedRecipes) {
+                await runRecipe(root)
                 if (stop) break
             }
 

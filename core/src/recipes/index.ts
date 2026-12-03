@@ -184,29 +184,33 @@ export class Recipes {
                 }
             }
 
-            const links = recipe.actions.filter((action) => action.type == RecipeActionType.RunAutomation)
-            if (links.length > 1) {
-                throw new Error("An automation can run only one other automation")
-            }
-            if (links.length == 1) {
-                let targetId = links[0].value
-                if (typeof targetId != "string" || !Object.hasOwn(user.recipes || {}, targetId)) {
-                    throw new Error("Select an existing automation to run")
+            const ownRecipes = user.recipes || {}
+            const active = new Set([recipe.id])
+            const checked = new Set<string>()
+            const checkLinks = (targetId: string): void => {
+                if (active.has(targetId)) {
+                    throw new Error("An automation chain cannot link back to itself")
                 }
-                const visited = new Set([recipe.id])
-                while (typeof targetId == "string" && Object.hasOwn(user.recipes, targetId)) {
-                    if (visited.has(targetId)) {
-                        throw new Error("An automation chain cannot link back to itself")
-                    }
-                    visited.add(targetId)
-                    targetId = user.recipes[targetId].actions.find((action) => action.type == RecipeActionType.RunAutomation)?.value
+                if (checked.has(targetId) || !Object.hasOwn(ownRecipes, targetId)) return
+
+                active.add(targetId)
+                for (const link of ownRecipes[targetId].actions) {
+                    if (link.type == RecipeActionType.RunAutomation && typeof link.value == "string") checkLinks(link.value)
                 }
+                active.delete(targetId)
+                checked.add(targetId)
             }
 
             // Parse recipe actions.
             for (let action of recipe.actions) {
                 if (!Object.values(RecipeActionType).includes(action.type)) {
                     throw new Error(`Invalid action type: ${action.type}`)
+                }
+                if (action.type == RecipeActionType.RunAutomation) {
+                    if (typeof action.value != "string" || !Object.hasOwn(ownRecipes, action.value)) {
+                        throw new Error("Select an existing automation to run")
+                    }
+                    checkLinks(action.value)
                 }
 
                 // PRO-only actions.
@@ -255,12 +259,12 @@ export class Recipes {
 
     /**
      * Evaluate the activity against the defined conditions and actions,
-     * and return the next automation ID if a matched recipe can continue its chain.
+     * and return linked automation IDs if a matched recipe can continue its chain.
      * @param user The recipe's owner.
      * @param id The recipe ID.
      * @param activity Strava activity to be evaluated.
      */
-    evaluate = async (user: UserData, id: string, activity: StravaActivity): Promise<{nextRecipeId?: string} | null> => {
+    evaluate = async (user: UserData, id: string, activity: StravaActivity): Promise<{nextRecipeIds: string[]} | null> => {
         getTimeoutSignal()?.throwIfAborted()
         const debugLogger = user.debug ? logger.warn : logger.debug
         const recipe: RecipeData = user.recipes[id]
@@ -352,11 +356,8 @@ export class Recipes {
 
         // Sort recipe actions, webhook should come last.
         const [gearwearActions, activityActions] = _.partition(recipe.actions, (a) => a.type.includes("GearComponent"))
-        const link = activityActions.find((action) => action.type == RecipeActionType.RunAutomation)
-        const sortedActions = _.sortBy(
-            activityActions.filter((action) => action.type != RecipeActionType.RunAutomation),
-            ["type"]
-        )
+        const [links, ordinaryActions] = _.partition(activityActions, (action) => action.type == RecipeActionType.RunAutomation)
+        const sortedActions = _.sortBy(ordinaryActions, ["type"])
 
         // Execute activity actions first.
         getTimeoutSignal()?.throwIfAborted()
@@ -374,7 +375,7 @@ export class Recipes {
             // Update recipe stats.
             await recipeStats.updateStats(user, recipe, activity, success)
 
-            return {nextRecipeId: success ? link?.value : undefined}
+            return {nextRecipeIds: success ? links.map((link) => link.value) : []}
         } finally {
             delete activity.counter
         }

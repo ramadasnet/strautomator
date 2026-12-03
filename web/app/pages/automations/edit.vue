@@ -87,7 +87,7 @@
                                             <div class="text-subtitle-1" v-else>
                                                 Action: <span class="font-weight-bold">{{ jsonSpecsItem.text }}</span>
                                             </div>
-                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own.</div>
+                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own. Add one action per target, in the order you want them to run.</div>
                                             <v-select
                                                 v-if="jsonSpecsItem.value == 'defaultFor' || jsonSpecsItem.type == 'sportType'"
                                                 label="List of sport types"
@@ -200,7 +200,7 @@
                 </v-card>
             </template>
 
-            <v-alert v-if="automationLinkWarning" class="mt-4" type="warning" variant="outlined">{{ automationLinkWarning }}</v-alert>
+            <v-alert v-for="(warning, index) in automationLinkWarnings" :key="index" class="mt-4" type="warning" variant="outlined">{{ warning }}</v-alert>
 
             <v-card v-if="!recipe.defaultFor && recipe.conditions.length > 1" class="mt-4" variant="outlined">
                 <v-card-title>Logical operators</v-card-title>
@@ -408,20 +408,26 @@ const editedRecipe = computed(() => {
         return recipe.value
     }
 })
-const automationLinkWarning = computed(() => {
+const automationLinkWarnings = computed(() => {
     const edited = editedRecipe.value
-    if (!hasAutomationLink(edited)) return
-    const targetId = edited.actions.find((action: any) => action?.type == "runAutomation").value
+    if (!hasAutomationLink(edited)) return []
     const allRecipes = user.value?.recipes || {}
-    const target = typeof targetId == "string" && Object.hasOwn(allRecipes, targetId) ? allRecipes[targetId] : undefined
-    if (!target) return "The selected automation is no longer available. Remove the action or select another automation."
-    if (target.disabled) return `“${target.title}” is disabled and will be skipped.`
-
     const source = {...edited, defaultFor: edited.defaultFor || undefined, order: edited.defaultFor ? 0 : edited.order}
     const sorted = _.sortBy(Object.values({...allRecipes, [source.id || ""]: source}), ["defaultFor", "order", "title"])
-    if (sorted.indexOf(target) < sorted.indexOf(source)) {
-        return `“${target.title}” is ordered before this automation. If it runs first, it will be skipped here. To run it as part of this chain, move it after this automation in the list.`
+    const sourceIndex = sorted.indexOf(source)
+    const targetIds = new Set(edited.actions.filter((action: any) => action?.type == "runAutomation").map((action: any) => action.value))
+    const warnings: string[] = []
+    for (const targetId of targetIds) {
+        const target = typeof targetId == "string" && Object.hasOwn(allRecipes, targetId) ? allRecipes[targetId] : undefined
+        if (!target) {
+            warnings.push("A linked automation is no longer available. Remove the action or select another automation.")
+        } else if (target.disabled) {
+            warnings.push(`“${target.title}” is disabled and will be skipped.`)
+        } else if (sorted.indexOf(target) < sourceIndex) {
+            warnings.push(`“${target.title}” is ordered before this automation. If it runs first, it will be skipped here. To run it as part of this chain, move it after this automation in the list.`)
+        }
     }
+    return warnings
 })
 
 /**
@@ -707,7 +713,7 @@ const hideJsonSpecsDialog = () => (jsonSpecsDialog.value = false)
  * Open the add action dialog with conflicting actions disabled.
  */
 const showActionDialog = () => {
-    disabledActions.value = _.map(recipe.value.actions, "type").filter((type: string) => !type.includes("GearComponent"))
+    disabledActions.value = _.map(recipe.value.actions, "type").filter((type: string) => type != "runAutomation" && !type.includes("GearComponent"))
     conditionDialog.value = false
     actionDialog.value = true
 }
