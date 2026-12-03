@@ -32,10 +32,12 @@
         // the server will listen on HTTP port 8080 instead.
         "port": null,
         // You can set the app URL on your settings.secret.json file or
-        // via the $SMU_app_url environment variable.
+        // via the $STR_app_url environment variable.
         "url": "https://strautomator.com/",
         // Listen to all incoming connections by default.
         "ip": "0.0.0.0",
+        // Production uses the deployed endpoint rather than the local Cloudflare tunnel.
+        "tunnel": false,
         // Hashtag used on social media.
         "hashtag": "#strautomator.com",
         // Express trust proxy settings.
@@ -141,7 +143,7 @@
     "cookie": {
         "sessionName": "strautsession",
         // This secret should be updated via the settings.secret.json file or
-        // via the $SMU_cookie_secret environment variable.
+        // via the $STR_cookie_secret environment variable.
         "secret": "Strautocookie-Super-Secret"
     },
     "database": {
@@ -154,7 +156,7 @@
             // List of property names that should be saved in encrypted format.
             "fields": ["accessToken", "previousAccessToken", "refreshToken", "urlToken", "password", "cryptoKey"],
             // Encryption key and IV must be set on the settings.secret.json file, or via the
-            // $SMU_database_crypto_key and $SMU_database_crypto_iv environment variables.
+            // $STR_database_crypto_key and $STR_database_crypto_iv environment variables.
             "key": null,
             "iv": null
         },
@@ -195,7 +197,7 @@
             // Token to be appended to the URL of Garmin webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This MUST be set on the settings.secret.json file or via
-            // via the SMU_garmin_api_urlToken environment variable.
+            // via the STR_garmin_api_urlToken environment variable.
             "urlToken": null
         },
         // Cache profiles and Garmin data for up to 2 minutes. Value set in seconds.
@@ -205,13 +207,13 @@
     },
     "gcp": {
         // The project ID on Google Cloud must be set on the settings.secret.json file
-        // or via the SMU_gcp_projectId environment variable.
+        // or via the STR_gcp_projectId environment variable.
         "projectId": null,
         // Default GCP location when creating resources on-the-fly.
         "location": "europe-west4",
         // If you wish the app to download settings from Google Cloud Storage on startup, please
         // specify the bucket name and filename below on your secret settings or via the
-        // SMU_gcp_downloadSettings_bucket and SMU_gcp_downloadSettings_filename environment
+        // STR_gcp_downloadSettings_bucket and STR_gcp_downloadSettings_filename environment
         // variables. It's HIGHLY recommended to have the settings files encrypted there.
         "downloadSettings": {
             "bucket": null,
@@ -277,7 +279,7 @@
     },
     "locationiq": {
         "baseUrl": "https://eu1.locationiq.com/v1/",
-        // The token must be set via secret settings or via the SMU_locationiq_token environment variable.
+        // The token must be set via secret settings or via the STR_locationiq_token environment variable.
         "token": null,
         // Maximum concurrent requests and requests per minute, per instance.
         "maxConcurrent": 2,
@@ -292,14 +294,14 @@
         // Default contact email.
         "contact": "info@strautomator.com",
         // The default "from" on sent emails should be set on settings.secret.json file
-        // or via the SMU_mailer_from environment variable.
-        "from": "noreply@strautomator.com",
+        // or via the STR_mailer_from environment variable.
+        "from": "info@strautomator.com",
         // Optional BCC address to be added to all sent emails.
         "bcc": null,
         // Max number of allowed email failures before taking action.
         "maxFailures": 5,
-        // Cloudflare Email Service is used by default. Set the API token in the secret
-        // settings or via the SMU_mailer_smtp_auth_pass environment variable.
+        // Cloudflare Email Service is used by default. Set CLOUDFLARE_API_TOKEN or
+        // set a specific password in secret settings or via STR_mailer_smtp_auth_pass.
         "smtp": {
             "secure": true,
             "host": "smtp.mx.cloudflare.net",
@@ -338,7 +340,7 @@
         // Default zoom level 10 (far) to 19 (closer).
         "defaultZoom": 16,
         // The Google Maps API key must be set on settings.secret.json file or
-        // via the SMU_maps_api_key environment variable.
+        // via the STR_maps_api_key environment variable.
         "api": {
             "key": null,
             // Static maps base URL.
@@ -458,11 +460,11 @@
             // Default page size is the max of 200.
             "pageSize": 200,
             // The API key and client token must be set on the settings.secret.json file,
-            // or via the SMU_paddle_api_key and SMU_paddle_api_clientToken env variables.
+            // or via the STR_paddle_api_key and STR_paddle_api_clientToken env variables.
             "key": null,
             "clientToken": null
         },
-        // The Paddle webhook ID must be set on the settings.secret.json file or via the SMU_paddle_webhookId env variable.
+        // The Paddle webhook ID must be set on the settings.secret.json file or via the STR_paddle_webhookId env variable.
         "webhookId": null,
         // If you wish to restrict webhook events sent by Paddle to specific IPs, you may set them here as an array.
         "ips": null
@@ -475,10 +477,10 @@
             // Token to be appended to the URL of PayPal webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This MUST be set on the settings.secret.json file or via
-            // via the SMU_paypal_api_urlToken environment variable.
+            // via the STR_paypal_api_urlToken environment variable.
             "urlToken": null,
             // The PayPal API client ID and secret must be set on the settings.secret.json file,
-            // or via the SMU_paypal_api_clientId and SMU_paypal_api_clientSecret env variables.
+            // or via the STR_paypal_api_clientId and STR_paypal_api_clientSecret env variables.
             // Please note that on development it will default the sandbox environment.
             "clientId": null,
             "clientSecret": null,
@@ -596,7 +598,7 @@
         "zipLimit": 15
     },
     // Spotify integration. The "clientId" and "clientSecret" must be set via secret settings
-    // or via the SMU_spotify_api_clientId and SMU_spotify_api_clientSecret environment variables.
+    // or via the STR_spotify_api_clientId and STR_spotify_api_clientSecret environment variables.
     "spotify": {
         "api": {
             "baseUrl": "https://api.spotify.com/v1/",
@@ -608,14 +610,14 @@
         "reauthNotifyDays": [14, 7, 2]
     },
     // Last.fm integration. The "key" must be set via secret settings or via the
-    // SMU_lastfm_api_key environment variable.
+    // STR_lastfm_api_key environment variable.
     "lastfm": {
         "api": {
             "baseUrl": "https://ws.audioscrobbler.com/2.0/"
         }
     },
     // STANDS4 APIs. The "uid" and "tokenId" must be set via secret settings or via the
-    // SMU_stands4_api_uid and SMU_stands4_api_tokenId environment variables.
+    // STR_stands4_api_uid and STR_stands4_api_tokenId environment variables.
     "stands4": {
         "api": {
             "baseUrl": "https://www.stands4.com/services/v2/lyrics.php"
@@ -637,7 +639,7 @@
         // Set to true to disable the creation of the Strava webhook subscription.
         "webhookDisabled": false,
         // API endpoints and credentials from Strava. The "clientId" and "clientSecret" must be set via secret
-        // settings or via the SMU_strava_api_clientId and SMU_strava_api_clientSecret environment variables.
+        // settings or via the STR_strava_api_clientId and STR_strava_api_clientSecret environment variables.
         "api": {
             "baseUrl": "https://www.strava.com/api/v3/",
             "authUrl": "https://www.strava.com/oauth/authorize",
@@ -654,10 +656,10 @@
             // Token to be appended to the URL of Strava webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This MUST be set on the settings.secret.json file or via
-            // via the SMU_strava_api_urlToken environment variable.
+            // via the STR_strava_api_urlToken environment variable.
             "urlToken": null,
             // Default verification token to be sent by Strava on subscriptions, MUST be set
-            // via secret settings or the SMU_strava_api_verifyToken environment variable.
+            // via secret settings or the STR_strava_api_verifyToken environment variable.
             "verifyToken": null,
             // Strava will be considered as having an incident going on if more than 20
             // timeouts have happened in less than 10 minutes.
@@ -757,7 +759,7 @@
             // Token to be appended to the URL of Wahoo webhooks, for
             // extra security. Can only include alphanumeric characters.
             // This MUST be set on the settings.secret.json file or via
-            // via the SMU_wahoo_api_urlToken environment variable.
+            // via the STR_wahoo_api_urlToken environment variable.
             "urlToken": null
         },
         // Cache profiles and Wahoo data for up to 2 minutes. Value set in seconds.
@@ -808,7 +810,7 @@
                 "perDay": 900
             },
             // The OpenWeatherMap API secret MUST be set via secret settings or
-            // via the SMU_weather_openweathermap_secret environment variable.
+            // via the STR_weather_openweathermap_secret environment variable.
             "secret": null
         },
         // Tomorrow API settings.
@@ -821,7 +823,7 @@
                 "perDay": 400
             },
             // The Tomorrow API secret MUST be set via secret settings or
-            // via the SMU_tomorrow_api_secret environment variable.
+            // via the STR_tomorrow_api_secret environment variable.
             "secret": null
         },
         // Visual Crossing API settings.
@@ -834,7 +836,7 @@
                 "perDay": 400
             },
             // The Visual Crossing API secret MUST be set via secret settings or
-            // via the SMU_weather_visualcrossing_secret environment variable.
+            // via the STR_weather_visualcrossing_secret environment variable.
             "secret": null
         },
         // WeatherAPI.com settings.
@@ -847,7 +849,7 @@
                 "perDay": 4500
             },
             // The WeatherAPI.com secret MUST be set via secret settings or
-            // via the SMU_weather_weatherapi_secret environment variable.
+            // via the STR_weather_weatherapi_secret environment variable.
             "secret": null
         }
     },

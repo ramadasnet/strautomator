@@ -23,27 +23,27 @@
         "@google/genai": "^3.6.1",
         "@googlemaps/google-maps-services-js": "^3.4.2",
         "@mapbox/polyline": "^1.2.1",
-        "@paddle/paddle-node-sdk": "^3.12.0",
+        "@paddle/paddle-node-sdk": "^3.13.0",
         "@rapideditor/country-coder": "^6.0.0",
         "anyhow": "^4.0.0",
-        "axios": "^1.21.1",
+        "axios": "^1.22.0",
         "bitecache": "^2.0.0",
         "bottleneck": "^2.19.5",
         "dayjs": "^1.11.23",
-        "flatbush": "^3.3.1",
+        "flatbush": "^4.9.0",
         "ical-generator": "11.1.4",
         "jaul": "^2.0.0",
         "jszip": "^3.10.2",
         "lodash": "^4.18.1",
-        "nodemailer": "^10.6.1",
-        "setmeup": "^2.0.0",
+        "nodemailer": "^10.6.3",
+        "setmeup": "^2.1.1",
         "typescript": "^7.0.2"
     },
     "devDependencies": {
-        "@types/lodash": "^4.17.27",
-        "@types/node": "^26.6.6",
+        "@types/lodash": "^4.17.28",
+        "@types/node": "^26.6.11",
         "@types/nodemailer": "^8.0.2",
-        "chalk": "^4.1.2"
+        "chalk": "^6.0.1"
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {

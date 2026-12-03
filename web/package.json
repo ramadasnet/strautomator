@@ -23,10 +23,10 @@
     },
     "dependencies": {
         "@mdi/font": "^7.4.47",
-        "@paddle/paddle-node-sdk": "^3.12.0",
+        "@paddle/paddle-node-sdk": "^3.13.0",
         "@pinia/nuxt": "^1.0.3",
-        "axios": "^1.21.1",
-        "chart.js": "^4.6.1",
+        "axios": "^1.22.0",
+        "chart.js": "^4.6.2",
         "chartjs-adapter-dayjs-4": "^1.0.4",
         "chroma-js": "^3.3.0",
         "country-linkify": "^26.411.11020",
@@ -34,27 +34,27 @@
         "dayjs": "^1.11.23",
         "json-editor-vue": "^0.19.2",
         "lodash": "^4.18.1",
-        "nuxt": "npm:nuxt-nightly@5.0.0-2611171847-e131ed9",
+        "nuxt": "npm:nuxt-nightly@5.0.0-2612020132-5616c73",
         "pinia": "^4.1.0",
-        "setmeup": "^2.0.0",
+        "setmeup": "^2.1.1",
         "strautomator-core": "file:../core",
         "vanilla-jsoneditor": "^3.13.1",
         "vue": "^3.5.46",
         "vue-draggable-plus": "^0.6.1",
-        "vue-router": "^5.5.1",
-        "vuetify": "^4.3.4",
-        "vuetify-nuxt-module": "^1.0.0-rc.6"
+        "vue-router": "^5.6.1",
+        "vuetify": "^4.3.6",
+        "vuetify-nuxt-module": "^1.0.0-rc.7"
     },
     "devDependencies": {
-        "@types/lodash": "^4.17.27",
-        "@types/node": "^26.6.6",
+        "@types/lodash": "^4.17.28",
+        "@types/node": "^26.6.11",
         "sass-embedded": "^1.108.2",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
     },
     "peerDependencies": {
         "anyhow": "^4.0.0",
-        "setmeup": "^2.0.0"
+        "setmeup": "^2.1.1"
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {

@@ -1,10 +1,12 @@
 // Strautomator Core: Mailer
 
+import {isDeepStrictEqual} from "node:util"
 import {EmailSendingOptions} from "./types"
 import {EmailBaseTemplate, EmailTemplates} from "./templates"
 import jaul from "jaul"
 import logger from "anyhow"
 import nodemailer = require("nodemailer")
+import type SMTPTransport from "nodemailer/lib/smtp-transport"
 const settings = require("setmeup").settings
 
 /**
@@ -33,8 +35,9 @@ export class Mailer {
     /**
      * Init the Email Manager.
      * @param quickStart If true, will not validate SMTP connection, default is false.
+     * @param defaultSmtp The primary SMTP profile from core/settings.json, before overrides.
      */
-    init = async (quickStart?: boolean): Promise<void> => {
+    init = async (quickStart?: boolean, defaultSmtp?: SMTPTransport.Options): Promise<void> => {
         try {
             if (settings.mailer.disabled) {
                 logger.warn("Mailer.init", "Disabled on settings, emails will not be sent")
@@ -47,12 +50,15 @@ export class Mailer {
             if (!settings.mailer.smtp) {
                 throw new Error("Missing the mailer.smtp server settings")
             }
-            if (!settings.mailer.smtp.auth.user || !settings.mailer.smtp.auth.pass) {
+            let smtp = settings.mailer.smtp
+            if (!smtp.auth?.pass && process.env.CLOUDFLARE_API_TOKEN && smtp.host === "smtp.mx.cloudflare.net" && isDeepStrictEqual({...smtp, auth: {...smtp.auth, pass: null}}, {...defaultSmtp, auth: {...defaultSmtp?.auth, pass: null}})) {
+                smtp = {...smtp, auth: {...smtp.auth, pass: process.env.CLOUDFLARE_API_TOKEN}}
+            }
+            if (!smtp.auth?.user || !smtp.auth.pass) {
                 throw new Error("Missing user or pass on mailer.smtp.auth settings")
             }
 
             // Create and test the SMTP client.
-            const smtp = settings.mailer.smtp
             this.client = nodemailer.createTransport(smtp)
 
             // Validate connection only if quickStart was not set.

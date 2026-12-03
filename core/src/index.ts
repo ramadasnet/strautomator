@@ -157,11 +157,19 @@ export const startup = async (quickStart?: boolean) => {
     process.on("SIGTERM", shutdown)
 
     let settings: any
+    let defaultSmtp: Parameters<Mailer["init"]>[1]
 
     try {
-        setmeup.load([`${__dirname}/../settings.json`, `${__dirname}/../settings.${nodeEnv}.json`])
+        defaultSmtp = setmeup.load(`${__dirname}/../settings.json`).mailer.smtp
+        setmeup.load(`${__dirname}/../settings.${nodeEnv}.json`)
         setmeup.load()
-        setmeup.loadFromEnv()
+
+        const legacyKeys = Object.keys(process.env).filter((key) => key.startsWith("SMU_") && !key.startsWith("SMU_CRYPTO_") && !key.startsWith("SMU_INFISICAL_") && key !== "SMU_APP_STARTED" && process.env[`STR_${key.slice(4)}`] === undefined)
+        if (legacyKeys.length) {
+            logger.warn("Strautomator.startup", `The SMU_ settings prefix is deprecated. Rename these app settings to STR_: ${legacyKeys.join(", ")}. Loading legacy settings for compatibility.`)
+            setmeup.loadFromEnv("SMU_")
+        }
+        setmeup.loadFromEnv("STR_")
 
         settings = setmeup.settings
 
@@ -230,11 +238,8 @@ export const startup = async (quickStart?: boolean) => {
             if (modSettings?.disabled) {
                 logger.warn("Strautomator.startup", module.constructor.name, "Skip, module is disabled on settings")
             } else {
-                if (quickStart) {
-                    module.init(quickStart)
-                } else {
-                    await module.init()
-                }
+                const ready = module === mailer ? mailer.init(quickStart, defaultSmtp) : module.init(quickStart)
+                if (!quickStart) await ready
             }
         } catch (ex) {
             logger.error("Strautomator.startup", "Failed to start a core module, will exit...", ex)
@@ -250,7 +255,7 @@ export const startup = async (quickStart?: boolean) => {
     const optionalModules = [garmin, gemini, komoot, lastfm, music, spotify, wahoo]
     await Promise.allSettled(optionalModules.map(initModule))
 
-    process.env.SMU_APP_STARTED = "1"
+    process.env.STR_APP_STARTED = "1"
 
     // Running locally? Setup the necessary cron jobs which are
     // otherwise defined as Cloud Functions in production.

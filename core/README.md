@@ -67,9 +67,11 @@ Strautomator is using the [SetMeUp](https://github.com/igoramadas/setmeup) modul
 - **settings.secret.json** - private credentials and secrets, excluded from the Git repo
 - **GCS settings** - optional, will be downloaded from a Google Cloud Storage bucket on startup
 
-Additionally, you can also define settings via environment variables, prefixed by SMU and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$SMU_app_title`. To define `gcp.projectId`, use `$SMU_gcp_projectId`. And so on.
+Additionally, you can also define settings via environment variables, prefixed by STR and separating levels with underscore. So for instance to define the `app.title` via an environment variable, you should set the value on `$STR_app_title`. To define `gcp.projectId`, use `$STR_gcp_projectId`. And so on.
 
-If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$SMU_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
+Rename existing `SMU_*` app settings to `STR_*`. If any legacy app variable has no corresponding `STR_` variable, startup lists the unmatched names in a warning and loads legacy `SMU_` settings first. `STR_` environment values still take precedence. SetMeUp's built-in controls and the old internal `SMU_APP_STARTED` marker do not trigger the fallback. Leave `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER` unchanged.
+
+If you want to download settings from Google Cloud Storage, you must define the `gcp.downloadSettings.bucket` (or via the `$STR_gcp_downloadSettings_bucket` env variable). The default filename is `settings.secret.json`, but you can change that as well. The settings file downloaded from GCS will NOT persist on the disk.
 
 Please note that settings specific to the web server, API and other web-specific features are defined on files directly on the [Strautomator Web](../web). Same procedure, same logic.
 

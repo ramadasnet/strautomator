@@ -16,15 +16,15 @@
     },
     "devDependencies": {
         "@types/express": "^5.0.6",
-        "@types/lodash": "^4.17.27",
-        "@types/node": "^26.6.6",
-        "chalk": "^4.1.2",
+        "@types/lodash": "^4.17.28",
+        "@types/node": "^26.6.11",
+        "chalk": "^6.0.1",
         "dayjs": "^1.11.23",
         "typescript": "^7.0.2"
     },
     "peerDependencies": {
         "anyhow": "^4.0.0",
-        "setmeup": "^2.0.0"
+        "setmeup": "^2.1.1"
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {
