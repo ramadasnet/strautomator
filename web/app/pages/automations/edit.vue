@@ -354,7 +354,7 @@ const api = useApi()
 const webError = useWebError()
 const {mdAndUp, smAndDown} = useDisplay()
 const {user} = useUser()
-const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe, hasAutomationLink} = useRecipe()
+const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe, hasAutomationLink, isEarlierAutomationTarget} = useRecipe()
 const {getSportName} = useStrava()
 const recipeMaxLength = computed(() => store.recipeMaxLength || {})
 
@@ -414,7 +414,6 @@ const automationLinkWarnings = computed(() => {
     const allRecipes = user.value?.recipes || {}
     const source = {...edited, defaultFor: edited.defaultFor || undefined, order: edited.defaultFor ? 0 : edited.order}
     const sorted = _.sortBy(Object.values({...allRecipes, [source.id || ""]: source}), ["defaultFor", "order", "title"])
-    const sourceIndex = sorted.indexOf(source)
     const targetIds = new Set(edited.actions.filter((action: any) => action?.type == "runAutomation").map((action: any) => action.value))
     const warnings: string[] = []
     for (const targetId of targetIds) {
@@ -425,7 +424,7 @@ const automationLinkWarnings = computed(() => {
             warnings.push(`“${target.title}” is a default automation for a sport and cannot be a linked target. Remove the action or select another automation.`)
         } else if (target.disabled) {
             warnings.push(`“${target.title}” is disabled and will be skipped.`)
-        } else if (sorted.indexOf(target) < sourceIndex) {
+        } else if (isEarlierAutomationTarget(sorted, source.id, targetId)) {
             warnings.push(`“${target.title}” is ordered before this automation. If it runs first, it will be skipped here. To run it as part of this chain, move it after this automation in the list.`)
         }
     }

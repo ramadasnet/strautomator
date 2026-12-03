@@ -384,6 +384,12 @@ export const useRecipe = () => {
 
     const hasAutomationLink = (recipe: any) => Array.isArray(recipe?.actions) && recipe.actions.some((action: any) => action?.type == "runAutomation")
 
+    const isEarlierAutomationTarget = (orderedRecipes: {id?: string; defaultFor?: string; disabled?: boolean}[], sourceId: string | undefined, targetId: unknown): boolean => {
+        if (typeof targetId != "string") return false
+        const targetIndex = orderedRecipes.findIndex((recipe) => recipe.id == targetId && !recipe.defaultFor && !recipe.disabled)
+        return targetIndex >= 0 && targetIndex < orderedRecipes.findIndex((recipe) => recipe.id == sourceId)
+    }
+
     /**
      * Share the specified recipe.
      * @param recipe The recipe.
@@ -417,6 +423,7 @@ export const useRecipe = () => {
         conditionPropertyText,
         codeLogicalOperator,
         shareRecipe,
-        hasAutomationLink
+        hasAutomationLink,
+        isEarlierAutomationTarget
     }
 }

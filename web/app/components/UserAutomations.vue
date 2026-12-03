@@ -16,7 +16,7 @@
                         </nuxt-link>
                     </v-hover>
                     <v-card-text class="text-white pb-2">
-                        <recipes-conditions-actions-list :recipe="recipe" />
+                        <recipes-conditions-actions-list :recipe="recipe" :ordered-recipes="recipes" />
                         <div class="mt-2 mb-2" v-if="recipe.killSwitch">
                             <v-chip class="mb-0 ml-1" color="removal" title="Stop processing other automations after this automation and its chain finish" variant="outlined" size="small">STOP HERE</v-chip>
                         </div>
