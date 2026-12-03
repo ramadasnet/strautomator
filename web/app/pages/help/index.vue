@@ -18,6 +18,7 @@
                     <v-card-title>Chain your automations</v-card-title>
                     <v-card-text>
                         <p>Create the automations you want to link. Then edit the first automation, add <strong>Run another automation</strong> for each target, and select its name. Add links in the order you want them to run.</p>
+                        <p class="mt-2">Default automations for a sport run at the top of the list and cannot be linked targets.</p>
                         <p class="mt-2">
                             The next automation checks its own conditions after the first one's actions succeed, so it can use changes such as a new activity title. For example, rename a ride to “Club Ride”, then run a second automation that matches
                             that title and sets the gear.

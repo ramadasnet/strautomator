@@ -131,7 +131,7 @@ const tools: ToolDef[] = [
                             type: {type: "string", description: "Action type. Use a value from get_automation_schema actions."},
                             value: {
                                 description:
-                                    "Action payload. For runAutomation, use the ID of another automation from list_automations. Add an action per target in execution order; each target finishes its own chain before the next target runs. Webhook actions must use an http or https URL. commute, trainer, generateName, generateDescription and generateInsights can omit it."
+                                    "Action payload. For runAutomation, use the ID of another automation from list_automations without defaultFor set. Add an action per target in execution order; each target finishes its own chain before the next target runs. Webhook actions must use an http or https URL. commute, trainer, generateName, generateDescription and generateInsights can omit it."
                             },
                             friendlyValue: {type: "string", description: "Optional display text for the value."}
                         },

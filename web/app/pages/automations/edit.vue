@@ -87,7 +87,7 @@
                                             <div class="text-subtitle-1" v-else>
                                                 Action: <span class="font-weight-bold">{{ jsonSpecsItem.text }}</span>
                                             </div>
-                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own. Add one action per target, in the order you want them to run.</div>
+                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own that does not have "defaultFor" set. Add one action per target, in the order you want them to run.</div>
                                             <v-select
                                                 v-if="jsonSpecsItem.value == 'defaultFor' || jsonSpecsItem.type == 'sportType'"
                                                 label="List of sport types"
@@ -421,6 +421,8 @@ const automationLinkWarnings = computed(() => {
         const target = typeof targetId == "string" && Object.hasOwn(allRecipes, targetId) ? allRecipes[targetId] : undefined
         if (!target) {
             warnings.push("A linked automation is no longer available. Remove the action or select another automation.")
+        } else if (target.defaultFor) {
+            warnings.push(`“${target.title}” is a default automation for a sport and cannot be a linked target. Remove the action or select another automation.`)
         } else if (target.disabled) {
             warnings.push(`“${target.title}” is disabled and will be skipped.`)
         } else if (sorted.indexOf(target) < sourceIndex) {
@@ -540,8 +542,13 @@ const validateJson = (data: any) => {
                 const action = parsedJson.actions[i]
                 if (!action.type) {
                     vErrors.push({message: `Action ${i} is missing the "property" type`, path: ["actions", i]})
-                } else if (action.type == "runAutomation" && (typeof action.value != "string" || action.value == recipe.value.id || !Object.hasOwn(user.value?.recipes || {}, action.value))) {
-                    vErrors.push({message: `Action ${i} must use the ID of another automation you own`, path: ["actions", i, "value"]})
+                } else if (action.type == "runAutomation") {
+                    const allRecipes = user.value?.recipes || {}
+                    if (typeof action.value != "string" || action.value == recipe.value.id || !Object.hasOwn(allRecipes, action.value)) {
+                        vErrors.push({message: `Action ${i} must use the ID of another automation you own`, path: ["actions", i, "value"]})
+                    } else if (allRecipes[action.value].defaultFor) {
+                        vErrors.push({message: `Action ${i} cannot target a default automation for a sport`, path: ["actions", i, "value"]})
+                    }
                 }
             }
         }

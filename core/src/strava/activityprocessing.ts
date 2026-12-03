@@ -313,7 +313,7 @@ export class StravaActivityProcessing {
                     }
                     for (const targetId of result.nextRecipeIds) {
                         const target = eligibleRecipes.get(targetId)
-                        if (target) {
+                        if (target && !target.defaultFor) {
                             await runRecipe(target, true)
                         } else {
                             logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Linked automation ${targetId} not found or not eligible, link skipped`)

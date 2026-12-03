@@ -210,6 +210,9 @@ export class Recipes {
                     if (typeof action.value != "string" || !Object.hasOwn(ownRecipes, action.value)) {
                         throw new Error("Select an existing automation to run")
                     }
+                    if (ownRecipes[action.value].defaultFor) {
+                        throw new Error("A default automation for a sport cannot be a linked target")
+                    }
                     checkLinks(action.value)
                 }
 

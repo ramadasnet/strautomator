@@ -232,7 +232,7 @@ const actionIsText = computed(
 const actionIsAI = computed(() => selectedAction.value && ["generateName", "generateDescription", "generateInsights"].includes(selectedAction.value?.value))
 const targetAutomations = computed(() =>
     _.sortBy(
-        Object.values<{id: string; title: string}>(store.user?.recipes || {}).filter((recipe) => recipe.id != props.recipeId),
+        Object.values<{id: string; title: string; defaultFor?: string}>(store.user?.recipes || {}).filter((recipe) => recipe.id != props.recipeId && !recipe.defaultFor),
         "title"
     )
 )
