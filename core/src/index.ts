@@ -144,14 +144,12 @@ import dayjs from "./dayjs"
 
 // Flag if the server is shutting down.
 let terminating = false
-let infisicalReady: ReturnType<typeof setmeup.loadFromInfisical>
 
 /**
  * Startup routine.
  * @param quickStart Quick start modules will not wait and do less live requests.
- * @param onSettingsReady Called once the final settings are loaded, before initializing feature modules.
  */
-export const startup = async (quickStart?: boolean, onSettingsReady?: () => void) => {
+export const startup = async (quickStart?: boolean) => {
     logger.info("Strautomator.startup", `PID ${process.pid}`)
 
     // Set it to gracefully shutdown.
@@ -174,29 +172,6 @@ export const startup = async (quickStart?: boolean, onSettingsReady?: () => void
         setmeup.loadFromEnv("STR_")
 
         settings = setmeup.settings
-
-        if (!infisicalReady) {
-            const config = settings.infisical
-            if (config?.clientId) {
-                if (!config.clientSecret || !config.projectId) {
-                    throw new Error("infisical.clientSecret and infisical.projectId are required when infisical.clientId is set")
-                }
-                infisicalReady = setmeup.newInstance().loadFromInfisical(config)
-            } else {
-                logger.debug("Strautomator.startup", "Infisical not configured, skipping")
-                infisicalReady = Promise.resolve(null)
-            }
-        }
-        const infisicalSettings = await infisicalReady
-        if (infisicalSettings) {
-            const {infisical, ...appSettings} = infisicalSettings
-            setmeup.loadJson(appSettings)
-            setmeup.loadFromEnv("STR_")
-        }
-        if (settings.infisical) {
-            delete process.env.STR_infisical_clientSecret
-            settings.infisical.clientSecret = null
-        }
 
         // Check basic settings.
         if (!settings.gcp.projectId) {
@@ -250,8 +225,6 @@ export const startup = async (quickStart?: boolean, onSettingsReady?: () => void
         logger.error("Strautomator.startup", "Failed to load settings from the storage bucket", ex)
         return process.exit(1)
     }
-
-    if (typeof onSettingsReady === "function") onSettingsReady()
 
     // Start the database before other modules.
     await database.init()

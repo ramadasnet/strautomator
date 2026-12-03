@@ -91,7 +91,7 @@ Strava pushes new activities to your instance through **webhooks**, so your inst
 
 The URL you choose becomes the `app.url` setting. **It must end with a trailing slash**, for example `https://strautomator.example.com/`.
 
-The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file. The list is built before Infisical secrets are loaded, so if you use the tunnel and `app.url` comes only from Infisical, also set it locally: the `STR_app_url` environment variable, or `app.url` in `web/settings.local.json`, otherwise the dev server rejects the tunnel hostname.
+The dev server blocks requests to unknown hostnames. It allows the `app.url` host from `settings.local.json`, `settings.secret.json` or the `STR_app_url` environment variable, so you don't need to add the domain to any committed file.
 
 ### Option A: Named Cloudflare Tunnel (recommended)
 
@@ -257,13 +257,12 @@ Strautomator uses [SetMeUp](https://github.com/igoramadas/setmeup) for settings.
 3. `web/settings.json` and `web/settings.<NODE_ENV>.json`, if they exist
 4. **`web/settings.secret.json`**: your credentials and secrets (git-ignored)
 5. **Environment variables** with the `STR_` prefix, where each `_` separates a level. For example, `STR_gcp_projectId` sets `gcp.projectId`, and `STR_strava_api_clientSecret` sets `strava.api.clientSecret`. When any legacy `SMU_` app setting has no `STR_` counterpart, startup warns with the unmatched names and reads legacy settings, with `STR_` values taking precedence. SetMeUp's `SMU_CRYPTO_KEY`, `SMU_CRYPTO_IV`, and `SMU_CRYPTO_CIPHER` are unchanged.
-6. **[Infisical](core/README.md#settings)** (optional): SetMeUp loads unprefixed nested keys such as `app_url` once at startup. `STR_` environment variables take precedence. Bootstrap Infisical with `STR_infisical_clientId`, `STR_infisical_clientSecret`, and `STR_infisical_projectId`. Changes require a restart.
-7. **`web/settings.local.json`**: loaded **only in development**, for non-sensitive local overrides (git-ignored)
-8. **GCS settings** (optional): the encrypted file in the configured bucket is loaded at startup and can override the previous sources.
+6. **`web/settings.local.json`**: loaded **only in development**, for non-sensitive local overrides (git-ignored)
+7. **GCS settings** (optional): the encrypted file in the configured bucket is loaded at startup and can override the previous sources.
 
 > **Important:**
 >
-> - `gcp.projectId` and `app.url` are validated **before** `settings.local.json` is loaded, so set them via `settings.secret.json`, environment variables, or Infisical.
+> - `gcp.projectId` and `app.url` are validated **before** `settings.local.json` is loaded, so set them via `settings.secret.json` or environment variables.
 > - In production, `settings.local.json` is **never loaded**. Use one of the other settings sources instead.
 
 ### 7.1 Generate your secret tokens

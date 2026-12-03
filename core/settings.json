@@ -265,16 +265,6 @@
             "username": "igoramadas"
         }
     },
-    "infisical": {
-        // Set all three credentials to enable the startup-only secret load.
-        "clientId": null,
-        "clientSecret": null,
-        "projectId": null,
-        // Target Infisical environment, secret path and instance.
-        "environment": "prod",
-        "secretPath": "/",
-        "siteUrl": "https://app.infisical.com"
-    },
     "komoot": {
         "api": {
             // Base Komoot API URL.
