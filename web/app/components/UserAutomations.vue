@@ -1,6 +1,6 @@
 <template>
     <div>
-        <VueDraggable v-model="recipes" handle=".drag-handle" draggable=".sortablerecipe" :animation="250" ghost-class="drag-ghost" @update="recipeReordered" @start="dragging = true" @end="dragEnd">
+        <VueDraggable v-model="recipes" handle=".drag-handle" draggable=".sortablerecipe" :animation="250" ghost-class="drag-ghost" :custom-update="updateRecipeOrder" @update="recipeReordered" @start="dragging = true" @end="dragEnd">
             <transition-group type="transition" :name="!dragging ? 'flip-list' : null">
                 <v-card class="mb-5" :class="{sortablerecipe: !recipe.defaultFor}" v-for="(recipe, recipeIndex) in recipes" :key="recipe.id" variant="outlined">
                     <v-hover v-slot="{isHovering, props}">
@@ -95,7 +95,7 @@ li.if-then {
 <script setup lang="ts">
 import _ from "lodash"
 import dayjs from "dayjs"
-import {VueDraggable} from "vue-draggable-plus"
+import {VueDraggable, type DraggableEvent} from "vue-draggable-plus"
 
 const store = useMainStore()
 const api = useApi()
@@ -131,6 +131,22 @@ const setOrderedRecipes = (recipesToOrder?: any[]) => {
         recipe.groupedConditions = _.groupBy(conditions, "property")
     }
     recipes.value = _.sortBy(nextRecipes, ["defaultFor", "order", "title"])
+}
+
+/**
+ * Apply Sortable's filtered indices only to recipes that can be moved.
+ */
+const updateRecipeOrder = ({from, item, oldIndex, oldDraggableIndex, newDraggableIndex}: DraggableEvent) => {
+    if (oldIndex == null || oldDraggableIndex == null || newDraggableIndex == null) return
+
+    // Restore the DOM order before Vue renders the updated list.
+    item.remove()
+    from.insertBefore(item, from.children[oldIndex] || null)
+
+    const movable = recipes.value.filter((recipe) => !recipe.defaultFor)
+    movable.splice(newDraggableIndex, 0, movable.splice(oldDraggableIndex, 1)[0])
+    let index = 0
+    recipes.value = recipes.value.map((recipe) => (recipe.defaultFor ? recipe : movable[index++]))
 }
 
 /**
