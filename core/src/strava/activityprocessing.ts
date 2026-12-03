@@ -286,12 +286,13 @@ export class StravaActivityProcessing {
 
             // A chain uses the same eligible recipes and in-memory activity as the main pass.
             const eligibleRecipes = new Map(sortedRecipes.map((recipe) => [recipe.id, recipe]))
+            const failedRecipeIds = new Set<string>()
             let chainedRuns = 0
             let chainLimitLogged = false
             let stop = false
             const runRecipe = async (recipe: RecipeData, linked = false): Promise<void> => {
                 signal?.throwIfAborted()
-                if (recipeIds.has(recipe.id)) return
+                if (recipeIds.has(recipe.id) || failedRecipeIds.has(recipe.id)) return
                 if (linked && chainedRuns >= maxChainedRuns) {
                     if (!chainLimitLogged) {
                         logger.warn("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Activity reached the limit of ${maxChainedRuns} chained automation runs`)
@@ -321,6 +322,7 @@ export class StravaActivityProcessing {
                     }
                 } catch (innerEx) {
                     signal?.throwIfAborted()
+                    failedRecipeIds.add(recipe.id)
                     logger.error("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, logHelper.recipe(recipe), innerEx)
                 }
             }

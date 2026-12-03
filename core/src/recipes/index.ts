@@ -131,8 +131,16 @@ export class Recipes {
                 logger.warn("Recipes.validate", logHelper.user(user), recipe.id, `Removing invalid unknown fields: ${unknownFields.join(", ")}`)
             }
 
+            const ownRecipes = user.recipes || {}
+
             // Default recipes for a specific sport type should have no conditions, and order 0.
             if (recipe.defaultFor) {
+                if (recipe.id && !ownRecipes[recipe.id]?.defaultFor) {
+                    const source = Object.values(ownRecipes).find((other) => other.id != recipe.id && other.actions.some((action) => action.type == RecipeActionType.RunAutomation && action.value == recipe.id))
+                    if (source) {
+                        throw new Error(`Remove the link from "${source.title}" before making this automation a sport default`)
+                    }
+                }
                 recipe.order = 0
                 recipe.conditions = []
             }
@@ -184,7 +192,6 @@ export class Recipes {
                 }
             }
 
-            const ownRecipes = user.recipes || {}
             const active = new Set([recipe.id])
             const checked = new Set<string>()
             const checkLinks = (targetId: string): void => {
