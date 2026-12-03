@@ -607,7 +607,7 @@ const save = async () => {
         }
     } catch (ex: any) {
         const data = ex?.data || ex?.response?._data || ex?.response?.data
-        if ((ex?.response?.status == 400 || ex?.status == 400 || data?.status == 400) && data?.message) {
+        if (asJson.value && (ex?.response?.status == 400 || ex?.status == 400 || data?.status == 400) && data?.message) {
             jsonErrors.value = [{message: data.message}]
         } else {
             webError("AutomationEdit.save", ex)
