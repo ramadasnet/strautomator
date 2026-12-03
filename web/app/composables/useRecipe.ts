@@ -312,7 +312,7 @@ export const useRecipe = () => {
         const actionType = actionObj.text
         const isBoolean = booleanActions.includes(action.type)
 
-        let valueText = action.friendlyValue || action.value
+        let valueText = action.type == "runAutomation" ? store.user?.recipes?.[action.value]?.title || "Unavailable automation" : action.friendlyValue || action.value
         if (_.isString(valueText)) {
             valueText = valueText.replace(/\n/g, " ↵ ")
         }
@@ -382,6 +382,8 @@ export const useRecipe = () => {
         return "SOME"
     }
 
+    const hasAutomationLink = (recipe: any) => Array.isArray(recipe?.actions) && recipe.actions.some((action: any) => action?.type == "runAutomation")
+
     /**
      * Share the specified recipe.
      * @param recipe The recipe.
@@ -414,6 +416,7 @@ export const useRecipe = () => {
         conditionSummary,
         conditionPropertyText,
         codeLogicalOperator,
-        shareRecipe
+        shareRecipe,
+        hasAutomationLink
     }
 }

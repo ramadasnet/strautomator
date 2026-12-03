@@ -87,6 +87,7 @@
                                             <div class="text-subtitle-1" v-else>
                                                 Action: <span class="font-weight-bold">{{ jsonSpecsItem.text }}</span>
                                             </div>
+                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own.</div>
                                             <v-select
                                                 v-if="jsonSpecsItem.value == 'defaultFor' || jsonSpecsItem.type == 'sportType'"
                                                 label="List of sport types"
@@ -183,7 +184,7 @@
                                 <div class="mr-2">
                                     <v-icon color="accent">mdi-stop-circle-outline</v-icon>
                                 </div>
-                                <span>Stop executing further automations</span>
+                                <span>Stop executing other automations after this chain finishes</span>
                             </v-container>
                         </div>
                         <div>
@@ -193,11 +194,13 @@
                             </v-btn>
                         </div>
                         <v-dialog v-model="actionDialog" width="640" opacity="0.95" :fullscreen="smAndDown" persistent>
-                            <recipes-add-action :disabled-actions="disabledActions" @closed="setAction" />
+                            <recipes-add-action :disabled-actions="disabledActions" :recipe-id="recipe.id" @closed="setAction" />
                         </v-dialog>
                     </v-card-text>
                 </v-card>
             </template>
+
+            <v-alert v-if="automationLinkWarning" class="mt-4" type="warning" variant="outlined">{{ automationLinkWarning }}</v-alert>
 
             <v-card v-if="!recipe.defaultFor && recipe.conditions.length > 1" class="mt-4" variant="outlined">
                 <v-card-title>Logical operators</v-card-title>
@@ -262,7 +265,7 @@
                 </v-card-text>
             </v-card>
             <div class="mt-6">
-                <v-switch class="ma-0 pa-0" title="Automation kill switch" v-model="recipe.killSwitch" label="Stop executing further automations" color="primary"></v-switch>
+                <v-switch class="ma-0 pa-0" title="Automation kill switch" v-model="recipe.killSwitch" label="Stop executing other automations after this chain finishes" color="primary"></v-switch>
             </div>
             <div class="mt-n1">
                 <v-switch class="ma-0 pa-0" title="Automation status" v-model="recipe.disabled" label="Disable this automation" color="primary"></v-switch>
@@ -281,7 +284,7 @@
                     Duplicate
                 </v-btn>
                 <br v-if="!mdAndUp" />
-                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro" :disabled="!valid" @click="shareRecipe(recipe)" rounded variant="outlined">
+                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro && !hasAutomationLink(editedRecipe)" :disabled="!valid" @click="shareRecipe(recipe)" rounded variant="outlined">
                     <v-icon start>mdi-share-variant</v-icon>
                     Share
                 </v-btn>
@@ -351,7 +354,7 @@ const api = useApi()
 const webError = useWebError()
 const {mdAndUp, smAndDown} = useDisplay()
 const {user} = useUser()
-const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe} = useRecipe()
+const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe, hasAutomationLink} = useRecipe()
 const {getSportName} = useStrava()
 const recipeMaxLength = computed(() => store.recipeMaxLength || {})
 
@@ -395,6 +398,30 @@ const counterSegmentErrors = computed(() => (counterSegmentValidationAttempted.v
 const groupedConditions = computed(() => {
     if (!recipe.value || !recipe.value.conditions || recipe.value.conditions.length == 0) return null
     return _.groupBy(recipe.value.conditions, "property")
+})
+const editedRecipe = computed(() => {
+    if (!asJson.value) return recipe.value
+    try {
+        const data = _.isString(jsonData.value) ? JSON.parse(jsonData.value) : jsonData.value
+        return {...recipe.value, defaultFor: data?.defaultFor, actions: data?.actions}
+    } catch {
+        return recipe.value
+    }
+})
+const automationLinkWarning = computed(() => {
+    const edited = editedRecipe.value
+    if (!hasAutomationLink(edited)) return
+    const targetId = edited.actions.find((action: any) => action?.type == "runAutomation").value
+    const allRecipes = user.value?.recipes || {}
+    const target = typeof targetId == "string" && Object.hasOwn(allRecipes, targetId) ? allRecipes[targetId] : undefined
+    if (!target) return "The selected automation is no longer available. Remove the action or select another automation."
+    if (target.disabled) return `“${target.title}” is disabled and will be skipped.`
+
+    const source = {...edited, defaultFor: edited.defaultFor || undefined, order: edited.defaultFor ? 0 : edited.order}
+    const sorted = _.sortBy(Object.values({...allRecipes, [source.id || ""]: source}), ["defaultFor", "order", "title"])
+    if (sorted.indexOf(target) < sorted.indexOf(source)) {
+        return `“${target.title}” is ordered before this automation. If it runs first, it will be skipped here. To run it as part of this chain, move it after this automation in the list.`
+    }
 })
 
 /**
@@ -506,6 +533,8 @@ const validateJson = (data: any) => {
                 const action = parsedJson.actions[i]
                 if (!action.type) {
                     vErrors.push({message: `Action ${i} is missing the "property" type`, path: ["actions", i]})
+                } else if (action.type == "runAutomation" && (typeof action.value != "string" || action.value == recipe.value.id || !Object.hasOwn(user.value?.recipes || {}, action.value))) {
+                    vErrors.push({message: `Action ${i} must use the ID of another automation you own`, path: ["actions", i, "value"]})
                 }
             }
         }

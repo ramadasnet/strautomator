@@ -40,6 +40,17 @@
                                     <v-select label="Select a visibility" v-model="selectedVisibility" item-value="value" item-title="title" :items="visibilities" :rules="[recipeRules.required]" density="compact" variant="outlined" rounded return-object></v-select>
                                     <div class="mt-n1 text-caption text-center">Strava documents only more restrictive changes, so it may ignore Everyone.</div>
                                 </div>
+                                <v-select
+                                    v-else-if="selectedAction?.value == 'runAutomation'"
+                                    v-model="selectedAutomationId"
+                                    label="Select an automation"
+                                    :items="targetAutomations"
+                                    item-value="id"
+                                    :rules="[recipeRules.required]"
+                                    density="compact"
+                                    variant="outlined"
+                                    rounded
+                                ></v-select>
                                 <div v-else-if="actionIsAI">
                                     <v-checkbox
                                         v-if="!insightsCustomPrompt && selectedAction?.value == 'generateInsights'"
@@ -169,7 +180,7 @@ import _ from "lodash"
 
 type SelectItem = Record<string, any>
 
-const props = withDefaults(defineProps<{disabledActions?: string[]}>(), {disabledActions: () => []})
+const props = withDefaults(defineProps<{disabledActions?: string[]; recipeId?: string}>(), {disabledActions: () => []})
 const emit = defineEmits<{closed: [value: any | false]}>()
 
 const store = useMainStore()
@@ -191,6 +202,7 @@ const selectedSportType = ref<SelectItem | null>(null)
 const selectedWorkoutType = ref<SelectItem | null>(null)
 const selectedMapStyle = ref<SelectItem | null>(null)
 const selectedVisibility = ref<SelectItem | null>(null)
+const selectedAutomationId = ref<string | null>(null)
 const selectedAiHumour = ref<SelectItem | null>(null)
 const insightsCustomPrompt = ref(false)
 const webhookMethod = ref("POST")
@@ -218,6 +230,12 @@ const actionIsText = computed(
     () => selectedAction.value && ["name", "prependName", "appendName", "description", "prependDescription", "appendDescription", "privateNote", "prependPrivateNote", "appendPrivateNote"].includes(selectedAction.value?.value)
 )
 const actionIsAI = computed(() => selectedAction.value && ["generateName", "generateDescription", "generateInsights"].includes(selectedAction.value?.value))
+const targetAutomations = computed(() =>
+    _.sortBy(
+        Object.values<{id: string; title: string}>(store.user?.recipes || {}).filter((recipe) => recipe.id != props.recipeId),
+        "title"
+    )
+)
 
 watch(
     () => props.disabledActions,
@@ -242,6 +260,7 @@ const filterActions = (disabledActions: string[] = []) => {
     }
 
     const arr = _.cloneDeep(disabledActions)
+    if (targetAutomations.value.length == 0) arr.push("runAutomation")
 
     // Make sure we disable related actions that were already set.
     if (arr.includes("name")) arr.push("generateName", "prependName", "appendName")
@@ -307,6 +326,7 @@ const resetData = () => {
     selectedWorkoutType.value = null
     selectedMapStyle.value = null
     selectedVisibility.value = null
+    selectedAutomationId.value = null
     selectedAiHumour.value = humours[0]
     insightsCustomPrompt.value = false
     webhookMethod.value = "POST"
@@ -394,6 +414,8 @@ const save = async () => {
     } else if (result.type == "visibility") {
         result.value = selectedVisibility.value?.value
         result.friendlyValue = selectedVisibility.value?.title
+    } else if (result.type == "runAutomation") {
+        result.value = selectedAutomationId.value
     } else if (result.type == "webhook") {
         const webhookValue = `${webhookMethod.value} ${webhookUrl.value}`
         result.value = webhookValue

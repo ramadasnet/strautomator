@@ -18,9 +18,9 @@
                     <v-card-text class="text-white pb-2">
                         <recipes-conditions-actions-list :recipe="recipe" />
                         <div class="mt-2 mb-2" v-if="recipe.killSwitch">
-                            <v-chip class="mb-0 ml-1" color="removal" title="Stop processing further automations if this one is triggered" variant="outlined" size="small">STOP HERE</v-chip>
+                            <v-chip class="mb-0 ml-1" color="removal" title="Stop processing other automations after this automation and its chain finish" variant="outlined" size="small">STOP HERE</v-chip>
                         </div>
-                        <v-btn v-if="user.isPro" class="font-weight-bold float-right mr-n1" color="primary" title="Share this automation" @click="shareRecipe(recipe)" size="small" variant="text" icon
+                        <v-btn v-if="user.isPro && !hasAutomationLink(recipe)" class="font-weight-bold float-right mr-n1" color="primary" title="Share this automation" @click="shareRecipe(recipe)" size="small" variant="text" icon
                             ><v-icon size="small">mdi-share-variant</v-icon></v-btn
                         >
                         <div class="mt-2 mb-2 mb-md-0" v-if="recipeStats[recipe.id] && recipeStats[recipe.id].dateLastTrigger">
@@ -103,7 +103,7 @@ const webError = useWebError()
 const route = useRoute()
 const {mdAndUp} = useDisplay()
 const {user, recipesRemaining, recipesMaxAllowed} = useUser()
-const {shareRecipe} = useRecipe()
+const {shareRecipe, hasAutomationLink} = useRecipe()
 
 const hasChanges = ref(false)
 const dragging = ref(false)

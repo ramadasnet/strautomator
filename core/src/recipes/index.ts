@@ -184,6 +184,25 @@ export class Recipes {
                 }
             }
 
+            const links = recipe.actions.filter((action) => action.type == RecipeActionType.RunAutomation)
+            if (links.length > 1) {
+                throw new Error("An automation can run only one other automation")
+            }
+            if (links.length == 1) {
+                let targetId = links[0].value
+                if (typeof targetId != "string" || !Object.hasOwn(user.recipes || {}, targetId)) {
+                    throw new Error("Select an existing automation to run")
+                }
+                const visited = new Set([recipe.id])
+                while (typeof targetId == "string" && Object.hasOwn(user.recipes, targetId)) {
+                    if (visited.has(targetId)) {
+                        throw new Error("An automation chain cannot link back to itself")
+                    }
+                    visited.add(targetId)
+                    targetId = user.recipes[targetId].actions.find((action) => action.type == RecipeActionType.RunAutomation)?.value
+                }
+            }
+
             // Parse recipe actions.
             for (let action of recipe.actions) {
                 if (!Object.values(RecipeActionType).includes(action.type)) {
@@ -236,12 +255,12 @@ export class Recipes {
 
     /**
      * Evaluate the activity against the defined conditions and actions,
-     * and return the updated Strava activity.
+     * and return the next automation ID if a matched recipe can continue its chain.
      * @param user The recipe's owner.
      * @param id The recipe ID.
      * @param activity Strava activity to be evaluated.
      */
-    evaluate = async (user: UserData, id: string, activity: StravaActivity): Promise<boolean> => {
+    evaluate = async (user: UserData, id: string, activity: StravaActivity): Promise<{nextRecipeId?: string} | null> => {
         getTimeoutSignal()?.throwIfAborted()
         const debugLogger = user.debug ? logger.warn : logger.debug
         const recipe: RecipeData = user.recipes[id]
@@ -253,7 +272,7 @@ export class Recipes {
         // Recipe disabled? Stop here.
         if (recipe.disabled) {
             logger.info("Recipes.evaluate", logHelper.user(user), logHelper.activity(activity), logHelper.recipe(recipe), "Recipe is disabled")
-            return false
+            return null
         }
 
         // Set default logical operators.
@@ -264,7 +283,7 @@ export class Recipes {
         // If recipe is default for a sport, check the type.
         if (recipe.defaultFor) {
             if (activity.sportType != recipe.defaultFor) {
-                return false
+                return null
             }
         }
         // Otherwise iterate conditions and evaluate each one.
@@ -323,7 +342,7 @@ export class Recipes {
 
                 let logValue = conditionProp ? `Not a match: ${conditionProp}` : "Not a match"
                 logger.info("Recipes.evaluate", logHelper.user(user), logHelper.activity(activity), logHelper.recipe(recipe), `${condition.property} ${condition.operator} ${condition.value}`, logValue)
-                return false
+                return null
             }
         }
 
@@ -333,23 +352,32 @@ export class Recipes {
 
         // Sort recipe actions, webhook should come last.
         const [gearwearActions, activityActions] = _.partition(recipe.actions, (a) => a.type.includes("GearComponent"))
-        const sortedActions = _.sortBy(activityActions, ["type"])
+        const link = activityActions.find((action) => action.type == RecipeActionType.RunAutomation)
+        const sortedActions = _.sortBy(
+            activityActions.filter((action) => action.type != RecipeActionType.RunAutomation),
+            ["type"]
+        )
 
         // Execute activity actions first.
         getTimeoutSignal()?.throwIfAborted()
-        let success: boolean = true
-        for (let action of sortedActions) {
-            success = success && (await this.processAction(user, activity, recipe, action))
-            getTimeoutSignal()?.throwIfAborted()
+        delete activity.counter
+        try {
+            let success = true
+            for (let action of sortedActions) {
+                success = success && (await this.processAction(user, activity, recipe, action))
+                getTimeoutSignal()?.throwIfAborted()
+            }
+
+            // Then execute GearWear component actions, processing all GearWear at once before updating them in the database.
+            success = success && (await actions.toggleGearComponents(user, activity, recipe, gearwearActions))
+
+            // Update recipe stats.
+            await recipeStats.updateStats(user, recipe, activity, success)
+
+            return {nextRecipeId: success ? link?.value : undefined}
+        } finally {
+            delete activity.counter
         }
-
-        // Then execute GearWear component actions, processing all GearWear at once before updating them in the database.
-        success = success && (await actions.toggleGearComponents(user, activity, recipe, gearwearActions))
-
-        // Update recipe stats.
-        await recipeStats.updateStats(user, recipe, activity, success)
-
-        return true
     }
 
     /**
@@ -592,6 +620,9 @@ export class Recipes {
      */
     setSharedRecipe = async (owner: UserData, recipe: RecipeData | SharedRecipe): Promise<SharedRecipe> => {
         try {
+            if (Array.isArray(recipe?.actions) && recipe.actions.some((action) => action?.type == RecipeActionType.RunAutomation)) {
+                throw new Error("Automations that run another automation cannot be shared as templates")
+            }
             this.validate(owner, recipe)
 
             // Limited to PRO users only, for now.

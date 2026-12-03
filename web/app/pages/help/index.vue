@@ -14,6 +14,21 @@
                     </div>
                 </div>
 
+                <v-card id="automation-chaining" class="mt-6 text-left" variant="outlined">
+                    <v-card-title>Chain your automations</v-card-title>
+                    <v-card-text>
+                        <p>Create the automation you want to run next. Then edit the first automation, add <strong>Run another automation</strong>, and select the next automation by name.</p>
+                        <p class="mt-2">
+                            The next automation checks its own conditions after the first one's actions succeed, so it can use changes such as a new activity title. For example, rename a ride to “Club Ride”, then run a second automation that matches
+                            that title and sets the gear.
+                        </p>
+                        <p class="mt-2">A linked automation can still run on its own if its conditions match. An automation only runs once per activity processing pass. If the target is listed earlier and has already run, the link skips it.</p>
+                        <p class="mt-2">
+                            You can follow up to five links in one chain. If any step has the kill switch enabled, the rest of that chain can finish before other automations stop. Chaining is available on Free and PRO within their usual automation
+                            limits.
+                        </p>
+                    </v-card-text>
+                </v-card>
                 <feature-links />
             </div>
         </v-container>

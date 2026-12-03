@@ -187,5 +187,6 @@ export const recipeActionList = [
     {value: "enableGearComponent", text: "Enable gear component"},
     {value: "disableGearComponent", text: "Disable gear component"},
     {value: "aiProcess", text: "Update the activity data with AI", isPro: true},
-    {value: "webhook", text: "Webhook", isPro: true}
+    {value: "webhook", text: "Webhook", isPro: true},
+    {value: "runAutomation", text: "Run another automation"}
 ]
