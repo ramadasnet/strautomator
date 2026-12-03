@@ -450,6 +450,7 @@ const updateJson = () => {
                 if (parsedJson.defaultFor) {
                     recipe.value.defaultFor = parsedJson.defaultFor
                 } else {
+                    delete recipe.value.defaultFor
                     recipe.value.conditions = parsedJson.conditions
                 }
                 if (parsedJson.op) {
@@ -599,9 +600,7 @@ const save = async () => {
             }
 
             hasChanges.value = false
-            if (changedCounter.value) {
-                await setCounter()
-            }
+            const counterChanged = changedCounter.value
 
             recipe.value.counterProp = currentCounterProp
 
@@ -613,6 +612,11 @@ const save = async () => {
             const url = `/api/users/${user.value.id}/recipes`
             const recipeData: any = await api(url, {method: "POST", body: recipe.value})
             const queryField = isNew.value ? "new" : "updated"
+
+            // Only persist the counter after the server accepted the automation.
+            if (counterChanged) {
+                await setCounter()
+            }
 
             store.setUserRecipe(recipeData)
             await navigateTo(`/automations?${queryField}=${recipeData.id}`)

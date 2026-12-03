@@ -5,7 +5,7 @@ import {recipeActionList} from "./lists"
 import {AiProviderName} from "../ai/types"
 import {GearWearComponent, GearWearConfig} from "../gearwear/types"
 import {transformActivityFields} from "../strava/utils"
-import {StravaActivity, StravaActivityToProcess, StravaGear, StravaSport} from "../strava/types"
+import {StravaActivity, StravaActivityToProcess, StravaGear, StravaRideType, StravaRunType, StravaSport} from "../strava/types"
 import {UserData} from "../users/types"
 import {ActivityWeather} from "../weather/types"
 import {AxiosConfig, axiosRequest} from "../axios"
@@ -707,6 +707,10 @@ export const workoutTypeAction = async (user: UserData, activity: StravaActivity
         } else {
             activity.workoutType = action.value
             activity.updatedFields.push("workoutType")
+
+            // Keep the workout / race tags in sync so linked automations check the new type.
+            activity.workout = action.value == StravaRideType.Workout || action.value == StravaRunType.Workout
+            activity.race = action.value == StravaRideType.Race || action.value == StravaRunType.Race
         }
 
         return true

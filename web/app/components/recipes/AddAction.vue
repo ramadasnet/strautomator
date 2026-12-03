@@ -241,6 +241,10 @@ watch(
     () => props.disabledActions,
     (arr) => filterActions(arr || [])
 )
+watch(
+    () => targetAutomations.value.length,
+    () => filterActions(props.disabledActions || [])
+)
 
 /**
  * Builds the action list, disabling PRO-only and conflicting actions.
