@@ -307,6 +307,9 @@ export class StravaActivityProcessing {
                             break
                         }
                         recipe = eligibleRecipes.get(result.nextRecipeId)
+                        if (!recipe) {
+                            logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Linked automation ${result.nextRecipeId} not found or not eligible, chain stopped`)
+                        }
                     } catch (innerEx) {
                         signal?.throwIfAborted()
                         logger.error("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, logHelper.recipe(recipe), innerEx)
