@@ -5,7 +5,7 @@ import {recipeActionList} from "./lists"
 import {AiProviderName} from "../ai/types"
 import {GearWearComponent, GearWearConfig} from "../gearwear/types"
 import {transformActivityFields} from "../strava/utils"
-import {StravaActivity, StravaActivityToProcess, StravaGear, StravaSport} from "../strava/types"
+import {StravaActivity, StravaActivityToProcess, StravaGear, StravaRideType, StravaRunType, StravaSport} from "../strava/types"
 import {UserData} from "../users/types"
 import {ActivityWeather} from "../weather/types"
 import {AxiosConfig, axiosRequest} from "../axios"
@@ -707,6 +707,10 @@ export const workoutTypeAction = async (user: UserData, activity: StravaActivity
         } else {
             activity.workoutType = action.value
             activity.updatedFields.push("workoutType")
+
+            // Keep the workout / race tags in sync so linked automations check the new type.
+            activity.workout = action.value == StravaRideType.Workout || action.value == StravaRunType.Workout
+            activity.race = action.value == StravaRideType.Race || action.value == StravaRunType.Race
         }
 
         return true
@@ -1178,6 +1182,7 @@ export const aiGenerateAction = async (user: UserData, activity: StravaActivity,
 export const toggleGearComponents = async (user: UserData, activity: StravaActivity, recipe: RecipeData, actions: RecipeAction[]): Promise<boolean> => {
     try {
         const updatedGear: {[id: string]: {config: GearWearConfig; toggledComponents: GearWearComponent[]}} = {}
+        let success = true
 
         // Iterate over each GearWear based action, and keep the updated stuff in the updatedGear object
         // so we can updated everything at once later on (to avoid possible repeated updates to the same GearWear).
@@ -1213,6 +1218,7 @@ export const toggleGearComponents = async (user: UserData, activity: StravaActiv
                 }
             } catch (actionEx) {
                 failedAction(user, activity, recipe, action, actionEx)
+                success = false
             }
         }
 
@@ -1221,7 +1227,7 @@ export const toggleGearComponents = async (user: UserData, activity: StravaActiv
             await gearwear.upsert(user, updatedGear[gearId].config, updatedGear[gearId].toggledComponents)
         }
 
-        return true
+        return success
     } catch (ex) {
         logger.error("Recipes.actions.toggleGearComponents", logHelper.user(user), logHelper.activity(activity), ex)
         return false

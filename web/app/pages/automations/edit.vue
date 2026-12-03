@@ -87,6 +87,7 @@
                                             <div class="text-subtitle-1" v-else>
                                                 Action: <span class="font-weight-bold">{{ jsonSpecsItem.text }}</span>
                                             </div>
+                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own that does not have "defaultFor" set. Add one action per target, in the order you want them to run.</div>
                                             <v-select
                                                 v-if="jsonSpecsItem.value == 'defaultFor' || jsonSpecsItem.type == 'sportType'"
                                                 label="List of sport types"
@@ -183,7 +184,7 @@
                                 <div class="mr-2">
                                     <v-icon color="accent">mdi-stop-circle-outline</v-icon>
                                 </div>
-                                <span>Stop executing further automations</span>
+                                <span>Stop executing other automations after this chain finishes</span>
                             </v-container>
                         </div>
                         <div>
@@ -193,11 +194,13 @@
                             </v-btn>
                         </div>
                         <v-dialog v-model="actionDialog" width="640" opacity="0.95" :fullscreen="smAndDown" persistent>
-                            <recipes-add-action :disabled-actions="disabledActions" @closed="setAction" />
+                            <recipes-add-action :disabled-actions="disabledActions" :recipe-id="recipe.id" @closed="setAction" />
                         </v-dialog>
                     </v-card-text>
                 </v-card>
             </template>
+
+            <v-alert v-for="(warning, index) in automationLinkWarnings" :key="index" class="mt-4" type="warning" icon="mdi-alert-outline" variant="outlined">{{ warning }}</v-alert>
 
             <v-card v-if="!recipe.defaultFor && recipe.conditions.length > 1" class="mt-4" variant="outlined">
                 <v-card-title>Logical operators</v-card-title>
@@ -262,7 +265,7 @@
                 </v-card-text>
             </v-card>
             <div class="mt-6">
-                <v-switch class="ma-0 pa-0" title="Automation kill switch" v-model="recipe.killSwitch" label="Stop executing further automations" color="primary"></v-switch>
+                <v-switch class="ma-0 pa-0" title="Automation kill switch" v-model="recipe.killSwitch" label="Stop executing other automations after this chain finishes" color="primary"></v-switch>
             </div>
             <div class="mt-n1">
                 <v-switch class="ma-0 pa-0" title="Automation status" v-model="recipe.disabled" label="Disable this automation" color="primary"></v-switch>
@@ -281,7 +284,7 @@
                     Duplicate
                 </v-btn>
                 <br v-if="!mdAndUp" />
-                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro" :disabled="!valid" @click="shareRecipe(recipe)" rounded variant="outlined">
+                <v-btn color="primary" title="Share this automation" class="mt-4 mt-md-0 ml-md-2" v-if="recipe.id && user.isPro && !hasAutomationLink(editedRecipe)" :disabled="!valid" @click="share" rounded variant="outlined">
                     <v-icon start>mdi-share-variant</v-icon>
                     Share
                 </v-btn>
@@ -351,7 +354,7 @@ const api = useApi()
 const webError = useWebError()
 const {mdAndUp, smAndDown} = useDisplay()
 const {user} = useUser()
-const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe} = useRecipe()
+const {recipeRules, actionSummary, conditionSummary, codeLogicalOperator, shareRecipe, hasAutomationLink, isEarlierAutomationTarget} = useRecipe()
 const {getSportName} = useStrava()
 const recipeMaxLength = computed(() => store.recipeMaxLength || {})
 
@@ -396,6 +399,37 @@ const groupedConditions = computed(() => {
     if (!recipe.value || !recipe.value.conditions || recipe.value.conditions.length == 0) return null
     return _.groupBy(recipe.value.conditions, "property")
 })
+const editedRecipe = computed(() => {
+    if (!asJson.value) return recipe.value
+    try {
+        const data = _.isString(jsonData.value) ? JSON.parse(jsonData.value) : jsonData.value
+        return {...recipe.value, defaultFor: data?.defaultFor, actions: data?.actions}
+    } catch {
+        return recipe.value
+    }
+})
+const automationLinkWarnings = computed(() => {
+    const edited = editedRecipe.value
+    if (!hasAutomationLink(edited)) return []
+    const allRecipes = user.value?.recipes || {}
+    const source = {...edited, defaultFor: edited.defaultFor || undefined, order: edited.defaultFor ? 0 : edited.order}
+    const sorted = _.sortBy(Object.values({...allRecipes, [source.id || ""]: source}), ["defaultFor", "order", "title"])
+    const targetIds = new Set(edited.actions.filter((action: any) => action?.type == "runAutomation").map((action: any) => action.value))
+    const warnings: string[] = []
+    for (const targetId of targetIds) {
+        const target = typeof targetId == "string" && Object.hasOwn(allRecipes, targetId) ? allRecipes[targetId] : undefined
+        if (!target) {
+            warnings.push("A linked automation is no longer available. Remove the action or select another automation.")
+        } else if (target.defaultFor) {
+            warnings.push(`“${target.title}” is a default automation for a sport and cannot be a linked target. Remove the action or select another automation.`)
+        } else if (target.disabled) {
+            warnings.push(`“${target.title}” is disabled and will be skipped.`)
+        } else if (isEarlierAutomationTarget(sorted, source.id, targetId)) {
+            warnings.push(`“${target.title}” is ordered before this automation. If it runs first, it will be skipped here. To run it as part of this chain, move it after this automation in the list.`)
+        }
+    }
+    return warnings
+})
 
 /**
  * Toggle between form mode and JSON mode.
@@ -423,6 +457,7 @@ const updateJson = () => {
                 if (parsedJson.defaultFor) {
                     recipe.value.defaultFor = parsedJson.defaultFor
                 } else {
+                    delete recipe.value.defaultFor
                     recipe.value.conditions = parsedJson.conditions
                 }
                 if (parsedJson.op) {
@@ -506,6 +541,13 @@ const validateJson = (data: any) => {
                 const action = parsedJson.actions[i]
                 if (!action.type) {
                     vErrors.push({message: `Action ${i} is missing the "property" type`, path: ["actions", i]})
+                } else if (action.type == "runAutomation") {
+                    const allRecipes = user.value?.recipes || {}
+                    if (typeof action.value != "string" || action.value == recipe.value.id || !Object.hasOwn(allRecipes, action.value)) {
+                        vErrors.push({message: `Action ${i} must use the ID of another automation you own`, path: ["actions", i, "value"]})
+                    } else if (allRecipes[action.value].defaultFor) {
+                        vErrors.push({message: `Action ${i} cannot target a default automation for a sport`, path: ["actions", i, "value"]})
+                    }
                 }
             }
         }
@@ -539,6 +581,18 @@ const validateForm = async (): Promise<boolean> => {
 }
 
 /**
+ * Share the automation, applying pending JSON edits first so the shared payload matches the edited draft.
+ */
+const share = async () => {
+    if (asJson.value) {
+        updateJson()
+        if (jsonErrors.value.length > 0) return
+    }
+    if (hasAutomationLink(recipe.value)) return
+    await shareRecipe(recipe.value)
+}
+
+/**
  * Save the automation recipe.
  */
 const save = async () => {
@@ -558,9 +612,7 @@ const save = async () => {
             }
 
             hasChanges.value = false
-            if (changedCounter.value) {
-                await setCounter()
-            }
+            const counterChanged = changedCounter.value
 
             recipe.value.counterProp = currentCounterProp
 
@@ -573,12 +625,17 @@ const save = async () => {
             const recipeData: any = await api(url, {method: "POST", body: recipe.value})
             const queryField = isNew.value ? "new" : "updated"
 
+            // Only persist the counter after the server accepted the automation.
+            if (counterChanged) {
+                await setCounter()
+            }
+
             store.setUserRecipe(recipeData)
             await navigateTo(`/automations?${queryField}=${recipeData.id}`)
         }
     } catch (ex: any) {
         const data = ex?.data || ex?.response?._data || ex?.response?.data
-        if ((ex?.response?.status == 400 || ex?.status == 400 || data?.status == 400) && data?.message) {
+        if (asJson.value && (ex?.response?.status == 400 || ex?.status == 400 || data?.status == 400) && data?.message) {
             jsonErrors.value = [{message: data.message}]
         } else {
             webError("AutomationEdit.save", ex)
@@ -662,7 +719,7 @@ const hideJsonSpecsDialog = () => (jsonSpecsDialog.value = false)
  * Open the add action dialog with conflicting actions disabled.
  */
 const showActionDialog = () => {
-    disabledActions.value = _.map(recipe.value.actions, "type").filter((type: string) => !type.includes("GearComponent"))
+    disabledActions.value = _.map(recipe.value.actions, "type").filter((type: string) => type != "runAutomation" && !type.includes("GearComponent"))
     conditionDialog.value = false
     actionDialog.value = true
 }

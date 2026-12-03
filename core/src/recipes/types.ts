@@ -163,7 +163,8 @@ export enum RecipeActionType {
     DisableGearComponent = "disableGearComponent",
     MapStyle = "mapStyle",
     AiProcess = "aiProcess",
-    Webhook = "webhook"
+    Webhook = "webhook",
+    RunAutomation = "runAutomation"
 }
 
 /**

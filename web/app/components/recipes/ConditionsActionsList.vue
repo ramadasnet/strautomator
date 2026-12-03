@@ -17,6 +17,17 @@
             <li v-if="!recipe.defaultFor && recipe.conditions.length > 1" class="if-then">Then execute these actions:</li>
             <li class="font-weight-medium" v-for="(action, index) in recipe.actions" :key="`action-${index}`">
                 {{ actionSummary(action) }}
+                <v-icon
+                    v-if="orderedRecipes && action.type == 'runAutomation' && isEarlierAutomationTarget(orderedRecipes, recipe.id, action.value)"
+                    class="ml-1"
+                    color="warning"
+                    size="x-small"
+                    role="img"
+                    aria-hidden="false"
+                    :aria-label="orderWarning"
+                    :title="orderWarning"
+                    >mdi-alert-outline</v-icon
+                >
             </li>
         </ul>
     </div>
@@ -39,8 +50,9 @@ li.if-then {
 </style>
 
 <script setup lang="ts">
-defineProps<{recipe: any}>()
+defineProps<{recipe: any; orderedRecipes?: {id?: string; defaultFor?: string; disabled?: boolean}[]}>()
 
-const {actionSummary, conditionSummary, codeLogicalOperator} = useRecipe()
+const {actionSummary, conditionSummary, codeLogicalOperator, isEarlierAutomationTarget} = useRecipe()
 const {getSportName} = useStrava()
+const orderWarning = "This target is ordered earlier. If it runs first, the chain will skip it."
 </script>

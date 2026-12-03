@@ -5,7 +5,7 @@ import {FieldValue} from "@google-cloud/firestore"
 import {isActivityIgnored} from "./utils"
 import {getTimeoutSignal, withoutTimeout, withTimeout} from "../timeout"
 import {updateBatteryTracker} from "../gearwear/battery"
-import {RecipeData} from "../recipes/types"
+import {RecipeActionType, RecipeData} from "../recipes/types"
 import {getActionSummary, getConditionSummary} from "../recipes/utils"
 import {UserData} from "../users/types"
 import {weatherSummaryString} from "../weather/utils"
@@ -27,6 +27,7 @@ const settings = require("setmeup").settings
 
 // Queue state fields, removed once a queued activity is done.
 const queueFields = ["queued", "batch", "dateQueued", "processing", "dateProcessing", "retryCount", "timeoutCount", "webhookAction", "webhookActions"]
+const maxChainedRuns = 5
 
 /**
  * Strava activity processing manager.
@@ -197,8 +198,7 @@ export class StravaActivityProcessing {
         let activity: StravaActivity
 
         try {
-            let recipe: RecipeData
-            let recipeIds = []
+            const recipeIds = new Set<string>()
 
             // User suspended? Stop here.
             if (user.suspended) {
@@ -284,32 +284,59 @@ export class StravaActivityProcessing {
                 sortedRecipes = sortedRecipes.slice(0, settings.plans.free.maxRecipes)
             }
 
-            // Evaluate each of user's recipes, and set update to true if something was processed.
-            for (recipe of sortedRecipes) {
+            // A chain uses the same eligible recipes and in-memory activity as the main pass.
+            const eligibleRecipes = new Map(sortedRecipes.map((recipe) => [recipe.id, recipe]))
+            const failedRecipeIds = new Set<string>()
+            let chainedRuns = 0
+            let chainLimitLogged = false
+            let stop = false
+            const runRecipe = async (recipe: RecipeData, linked = false): Promise<void> => {
                 signal?.throwIfAborted()
-                try {
-                    const matched = await recipes.evaluate(user, recipe.id, activity)
-                    signal?.throwIfAborted()
-                    if (matched) {
-                        recipeIds.push(recipe.id)
+                if (recipeIds.has(recipe.id) || failedRecipeIds.has(recipe.id)) return
+                if (linked && chainedRuns >= maxChainedRuns) {
+                    if (!chainLimitLogged) {
+                        logger.warn("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Activity reached the limit of ${maxChainedRuns} chained automation runs`)
+                        chainLimitLogged = true
+                    }
+                    return
+                }
 
-                        if (recipe.killSwitch) {
-                            debugLogger("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Recipe ${recipe.id} kill switch`)
-                            break
+                try {
+                    const result = await recipes.evaluate(user, recipe.id, activity)
+                    signal?.throwIfAborted()
+                    if (!result) return
+
+                    recipeIds.add(recipe.id)
+                    if (linked) chainedRuns++
+                    if (recipe.killSwitch) {
+                        debugLogger("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Recipe ${recipe.id} kill switch`)
+                        stop = true
+                    }
+                    for (const targetId of result.nextRecipeIds) {
+                        const target = eligibleRecipes.get(targetId)
+                        if (target && !target.defaultFor) {
+                            await runRecipe(target, true)
+                        } else {
+                            logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, `Linked automation ${targetId} not found or not eligible, link skipped`)
                         }
                     }
                 } catch (innerEx) {
                     signal?.throwIfAborted()
+                    failedRecipeIds.add(recipe.id)
                     logger.error("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, logHelper.recipe(recipe), innerEx)
                 }
             }
+            for (const root of sortedRecipes) {
+                await runRecipe(root)
+                if (stop) break
+            }
 
             // Activity updated? Save to Strava and increment activity counter.
-            if (recipeIds.length > 0) {
+            if (recipeIds.size > 0) {
                 const actions = []
                 recipeIds.forEach((rid) => user.recipes[rid].actions.forEach((a) => actions.push(a.type)))
 
-                logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, pActivity.queued ? "From queue" : "Realtime", `Recipes: ${recipeIds.join(", ")}`, `Actions: ${_.uniq(actions).join(", ")}`)
+                logger.info("Strava.processActivity", logHelper.user(user), `Activity ${activityId}`, pActivity.queued ? "From queue" : "Realtime", `Recipes: ${[...recipeIds].join(", ")}`, `Actions: ${_.uniq(actions).join(", ")}`)
 
                 // Remove duplicates from list of updated fields.
                 activity.updatedFields = _.uniq(activity.updatedFields || [])
@@ -355,7 +382,7 @@ export class StravaActivityProcessing {
                 // Save the processed activity first, then update the count on user data. The count is not
                 // touched on deadline retries, as the processed record replaces the queued one.
                 const persist = async () => {
-                    const saved = await this.saveProcessedActivity(user, activity, recipeIds, saveError)
+                    const saved = await this.saveProcessedActivity(user, activity, [...recipeIds], saveError)
                     await users.setActivityCount(user)
                     user.activityCount++
                     return saved
@@ -436,7 +463,7 @@ export class StravaActivityProcessing {
                     recipeDetails[id] = {
                         title: user.recipes[id].title,
                         conditions: _.map(user.recipes[id].conditions, getConditionSummary),
-                        actions: _.map(user.recipes[id].actions, getActionSummary)
+                        actions: user.recipes[id].actions.map((action) => getActionSummary(action.type == RecipeActionType.RunAutomation ? {...action, friendlyValue: user.recipes[action.value]?.title || "Unavailable automation"} : action))
                     }
                 })
                 data.recipes = recipeDetails

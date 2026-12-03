@@ -129,7 +129,10 @@ const tools: ToolDef[] = [
                         type: "object",
                         properties: {
                             type: {type: "string", description: "Action type. Use a value from get_automation_schema actions."},
-                            value: {description: "Action payload. Required for most actions. Webhook actions must use an http or https URL. commute, trainer, generateName, generateDescription and generateInsights can omit it."},
+                            value: {
+                                description:
+                                    "Action payload. For runAutomation, use the ID of another automation from list_automations without defaultFor set. Add an action per target in execution order; each target finishes its own chain before the next target runs. Webhook actions must use an http or https URL. commute, trainer, generateName, generateDescription and generateInsights can omit it."
+                            },
                             friendlyValue: {type: "string", description: "Optional display text for the value."}
                         },
                         required: ["type"],
@@ -140,7 +143,7 @@ const tools: ToolDef[] = [
                 samePropertyOp: {type: "string", enum: ["AND", "OR"], description: "How repeated conditions on the same property are combined. Defaults to op. Kept only when there are more than 2 conditions."},
                 order: {type: "number", description: "Execution order. Lower numbers run first. Forced to 0 when defaultFor is set."},
                 defaultFor: {type: "string", description: "Strava sport type, such as Ride, GravelRide, Run, TrailRun or Swim. The automation then applies to every activity of that sport and must not include conditions."},
-                killSwitch: {type: "boolean", description: "When true, later automations are skipped after this one executes."},
+                killSwitch: {type: "boolean", description: "When true, other automations are skipped after this one and its chain finish."},
                 disabled: {type: "boolean", description: "When true, the automation is saved but not executed."},
                 counterProp: {type: "string", description: "Activity property added to this automation's counter on each run. Omit to increment the counter by 1."},
                 counterNoReset: {type: "boolean", description: "When true, the counter is not reset at the start of each year."}
