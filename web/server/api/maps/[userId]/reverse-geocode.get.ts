@@ -16,8 +16,8 @@ export default defineEventHandler(async (event) => {
 
         const query = queryObject.c.toString()
         const coordinates = query.split(",").map((c) => parseFloat(c))
-        const provider = user.isPro || Math.random() > 0.7 ? "google" : "locationiq"
-        const result = await maps.getReverseGeocode(coordinates as [number, number], provider)
+        // PRO users get Google first, everyone else LocationIQ first (the other provider is the fallback).
+        const result = await maps.getReverseGeocode(coordinates as [number, number], maps.getUserPreference(user))
 
         return renderJson(event, result)
     } catch (ex) {

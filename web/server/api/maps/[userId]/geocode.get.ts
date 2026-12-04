@@ -13,8 +13,8 @@ export default defineEventHandler(async (event) => {
         const user = await requestValidator(event)
         const query = getQuery(event)
         const region = getRequestHeader(event, "cf-ipcountry") as string
-        const provider = user.isPro || Math.random() > 0.7 ? "google" : "locationiq"
-        const results = await maps.getGeocode(query.address as string, region || "", provider)
+        // PRO users get Google first, everyone else LocationIQ first (the other provider is the fallback).
+        const results = await maps.getGeocode(query.address as string, region || "", maps.getUserPreference(user))
 
         return renderJson(event, results)
     } catch (ex) {

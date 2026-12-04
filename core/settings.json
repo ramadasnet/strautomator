@@ -329,8 +329,13 @@
         "cachePrecision": 2,
         // Cache geolocation results in memory for up to 48 hours. Value set in seconds.
         "cacheDuration": 172800,
-        // Geolocation will be cached on the database for up to 15 days. Value set in seconds.
-        "maxCacheDuration": 1296000,
+        // Geolocation will be cached on the database for up to 28 days. Value set in seconds.
+        // Google's terms allow caching geocoded results for at most 30 days, and Firestore TTL deletion
+        // can lag behind the expiry date, so keep a safety margin and do not go higher.
+        "maxCacheDuration": 2419200,
+        // Resolved city names will be cached on the database for up to 60 days. Value set in seconds.
+        // City records sourced from Google never outlive the source result (maxCacheDuration).
+        "cityCacheDuration": 5184000,
         // Circle color, will also be used as a fill color with half opacity.
         "circleColor": "0x0066CC",
         // Default marker style and color.
