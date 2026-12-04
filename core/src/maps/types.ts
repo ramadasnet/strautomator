@@ -6,6 +6,13 @@
 export type MapProvider = "google" | "locationiq"
 
 /**
+ * Provider preference: a single provider, or both providers in a preferred order.
+ * "google-first" (PRO users) won't reuse a cached LocationIQ result before trying Google.
+ * "locationiq-first" (default) reuses a cached result from either provider before calling the APIs.
+ */
+export type MapProviderPreference = MapProvider | "google-first" | "locationiq-first"
+
+/**
  * Cached city name for a set of coordinates.
  */
 export interface MapCity {

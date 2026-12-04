@@ -385,11 +385,11 @@ export const getCityTags = async (user: UserData, activity: StravaActivity, reci
         // Has a specific city set (start, mid or end)? Get all of them.
         if (hasCityStart || hasCityMid || hasCityEnd) {
             const sourceObj = {cityStart, cityMid, cityEnd}
-            return await maps.coordinatesToCityFromObj(sourceObj)
+            return await maps.coordinatesToCityFromObj(sourceObj, maps.getUserPreference(user))
         }
 
         // Otherwise defaults to just ${city}.
-        return {city: await maps.coordinatesToCity(activity.locationStart || activity.locationMid || activity.locationEnd)}
+        return {city: await maps.coordinatesToCity(activity.locationStart || activity.locationMid || activity.locationEnd, maps.getUserPreference(user))}
     } catch (ex) {
         logger.warn("Recipes.getCityTags", logHelper.user(user), logHelper.activity(activity), logHelper.recipe(recipe), ex)
         return null

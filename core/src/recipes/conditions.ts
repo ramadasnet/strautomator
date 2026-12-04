@@ -704,10 +704,11 @@ export const checkFirstOfDay = async (user: UserData, activity: StravaActivity, 
 
 /**
  * Check if the passed activity starts or ends in the specified city.
+ * @param user The activity owner.
  * @param activity The Strava activity to be checked.
  * @param condition The sport type recipe condition.
  */
-export const checkCity = async (activity: StravaActivity, condition: RecipeCondition): Promise<boolean> => {
+export const checkCity = async (user: UserData, activity: StravaActivity, condition: RecipeCondition): Promise<boolean> => {
     const op = condition.operator
     let valid = false
 
@@ -718,7 +719,7 @@ export const checkCity = async (activity: StravaActivity, condition: RecipeCondi
     }
 
     // Reverse geocode the coordinates to find the city.
-    let city = await maps.coordinatesToCity(coordinates)
+    let city = await maps.coordinatesToCity(coordinates, maps.getUserPreference(user))
     if (!city) {
         return condition.operator == RecipeOperator.NotEqual ? true : false
     }

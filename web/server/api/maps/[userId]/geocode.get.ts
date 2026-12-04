@@ -10,11 +10,11 @@ import {renderError, renderJson} from "../../../utils/web"
  */
 export default defineEventHandler(async (event) => {
     try {
-        await requestValidator(event)
+        const user = await requestValidator(event)
         const query = getQuery(event)
         const region = getRequestHeader(event, "cf-ipcountry") as string
-        // LocationIQ first, Google only as fallback.
-        const results = await maps.getGeocode(query.address as string, region || "")
+        // PRO users get Google first, everyone else LocationIQ first (the other provider is the fallback).
+        const results = await maps.getGeocode(query.address as string, region || "", maps.getUserPreference(user))
 
         return renderJson(event, results)
     } catch (ex) {

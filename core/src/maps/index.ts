@@ -3,7 +3,7 @@
 import {AddressType, Client, GeocodeRequest, GeocodeResult, ReverseGeocodeRequest} from "@googlemaps/google-maps-services-js"
 import {emojiFlag, iso1A2Code} from "@rapideditor/country-coder"
 import {Polyline} from "./polyline"
-import {MapAddress, MapCity, MapCoordinates, MapProvider} from "./types"
+import {MapAddress, MapCity, MapCoordinates, MapProvider, MapProviderPreference} from "./types"
 import {axiosRequest} from "../axios"
 import {getTimeoutSignal} from "../timeout"
 import {AsyncResource} from "node:async_hooks"
@@ -154,17 +154,36 @@ export class Maps {
     }
 
     /**
-     * Providers to be used, in order. Without an explicit provider, LocationIQ (if configured) goes first, then Google.
-     * @param provider Optional explicit provider.
+     * Provider preference for the specified user: PRO users get Google first, everyone else gets LocationIQ first.
+     * @param user The user (only the isPro flag is used).
      */
-    private getProviders = (provider?: MapProvider): MapProvider[] => (provider ? [provider] : this.lociqLimiter ? ["locationiq", "google"] : ["google"])
+    getUserPreference = (user: {isPro?: boolean}): MapProviderPreference => (user?.isPro ? "google-first" : "locationiq-first")
 
     /**
-     * Resolve a lookup using the cache of any of the providers first, and only then
-     * their APIs, in order, falling back to the next provider on failures or incomplete results.
+     * Providers to be used, in order, and whether a cached result from any of them can be reused before calling the APIs.
+     * LocationIQ is only used if configured. Defaults to "locationiq-first".
+     * @param preference Optional explicit provider or provider preference.
+     */
+    private getProviders = (preference?: MapProviderPreference): {providers: MapProvider[]; reuseAnyCache: boolean} => {
+        if (preference == "google" || preference == "locationiq") {
+            return {providers: [preference], reuseAnyCache: true}
+        }
+        if (!this.lociqLimiter) {
+            return {providers: ["google"], reuseAnyCache: true}
+        }
+
+        // Google first must not be skipped in favour of a cached LocationIQ result.
+        return preference == "google-first" ? {providers: ["google", "locationiq"], reuseAnyCache: false} : {providers: ["locationiq", "google"], reuseAnyCache: true}
+    }
+
+    /**
+     * Resolve a lookup using the providers in order, falling back to the next provider on failures or incomplete results.
+     * With reuseAnyCache, the cache of all providers is checked before calling any API, otherwise
+     * each provider's cache is only checked right before calling that provider.
      * @param logName Logger method name.
      * @param logDetails Extra details to be logged.
      * @param providers Providers to be used, in order.
+     * @param reuseAnyCache Whether a cached result from any provider can be reused before calling the APIs.
      * @param getCacheId Cache ID for the specified provider.
      * @param fetch Fetch the result from the specified provider API, should return null if nothing was found.
      * @param isComplete Whether a result is good enough to stop looking further.
@@ -174,6 +193,7 @@ export class Maps {
         logName: string,
         logDetails: any[],
         providers: MapProvider[],
+        reuseAnyCache: boolean,
         getCacheId: (provider: MapProvider) => string,
         fetch: (provider: MapProvider) => Promise<T>,
         isComplete: (result: T) => boolean,
@@ -183,10 +203,10 @@ export class Maps {
         let fallback: T = null
         let lastError: Error = null
 
-        // Reuse a cached result from any of the providers before calling their APIs.
-        for (const provider of providers) {
+        // Check the cache of a provider, returns the cached result (if any).
+        const checkCache = async (provider: MapProvider): Promise<T> => {
             const {cached, fromMemory} = await this.getCached<T>(getCacheId(provider))
-            if (!cached) continue
+            if (!cached) return null
 
             cached.provider = provider
             if (fromMemory) {
@@ -194,16 +214,34 @@ export class Maps {
             } else {
                 logger.info(logName, provider, ...logDetails, describe(cached), `From cache: ${dayjs(cached.dateCached).format("lll")}`)
             }
-            if (isComplete(cached)) {
-                return cached
-            }
 
             cachedProviders.push(provider)
             fallback = fallback || cached
+            return cached
+        }
+
+        // Reuse a cached result from any of the providers before calling their APIs?
+        if (reuseAnyCache) {
+            for (const provider of providers) {
+                const cached = await checkCache(provider)
+                if (cached && isComplete(cached)) {
+                    return cached
+                }
+            }
         }
 
         // Fetch from the providers, in order.
-        for (const provider of providers.filter((p) => !cachedProviders.includes(p))) {
+        for (const provider of providers) {
+            if (!reuseAnyCache) {
+                const cached = await checkCache(provider)
+                if (cached && isComplete(cached)) {
+                    return cached
+                }
+            }
+            if (cachedProviders.includes(provider)) {
+                continue
+            }
+
             try {
                 getTimeoutSignal()?.throwIfAborted()
                 const result = await fetch(provider)
@@ -248,10 +286,10 @@ export class Maps {
      * Get the geocode data for the specified address.
      * @param address Address to query the coordinates for.
      * @param region Optional TLD biasing region.
-     * @param provider Optional provider, defaults to LocationIQ with Google as fallback.
+     * @param preference Optional provider or provider preference, defaults to LocationIQ with Google as fallback.
      */
-    getGeocode = async (address: string, region?: string, provider?: MapProvider): Promise<MapCoordinates[]> => {
-        const providers = this.getProviders(provider)
+    getGeocode = async (address: string, region?: string, preference?: MapProviderPreference): Promise<MapCoordinates[]> => {
+        const {providers, reuseAnyCache} = this.getProviders(preference)
 
         try {
             getTimeoutSignal()?.throwIfAborted()
@@ -279,7 +317,7 @@ export class Maps {
                 const isComplete = (r: GeocodeCache) => r.mapCoordinates?.length > 0
                 const describe = (r: GeocodeCache) => `${r.mapCoordinates?.length || 0} result(s)`
 
-                const result = await this.lookupProviders<GeocodeCache>("Maps.getGeocode", [address, region], providers, getCacheId, fetch, isComplete, describe)
+                const result = await this.lookupProviders<GeocodeCache>("Maps.getGeocode", [address, region], providers, reuseAnyCache, getCacheId, fetch, isComplete, describe)
                 return result?.mapCoordinates || []
             })
         } catch (ex) {
@@ -388,10 +426,10 @@ export class Maps {
     /**
      * Get the reverse geocode data for the specified coordinates.
      * @param coordinates Lat / long coordinates to be queried.
-     * @param provider Optional provider, defaults to LocationIQ with Google as fallback (also when the city is missing).
+     * @param preference Optional provider or provider preference, defaults to LocationIQ with Google as fallback (also when the city is missing).
      */
-    getReverseGeocode = async (coordinates: [number, number], provider?: MapProvider): Promise<MapAddress> => {
-        const providers = this.getProviders(provider)
+    getReverseGeocode = async (coordinates: [number, number], preference?: MapProviderPreference): Promise<MapAddress> => {
+        const {providers, reuseAnyCache} = this.getProviders(preference)
 
         try {
             getTimeoutSignal()?.throwIfAborted()
@@ -406,7 +444,7 @@ export class Maps {
                 const fetch = (p: MapProvider): Promise<MapAddress> => (p == "google" ? this.getReverseGeocode_Google(coordinates) : this.getReverseGeocode_LocationIQ(coordinates))
                 const isComplete = (a: MapAddress) => !!a.city
 
-                return await this.lookupProviders<MapAddress>("Maps.getReverseGeocode", [coordinates.join(", ")], providers, getCacheId, fetch, isComplete, this.getAddressLog)
+                return await this.lookupProviders<MapAddress>("Maps.getReverseGeocode", [coordinates.join(", ")], providers, reuseAnyCache, getCacheId, fetch, isComplete, this.getAddressLog)
             })
         } catch (ex) {
             logger.error("Maps.getReverseGeocode", providers.join(", "), coordinates, ex)
@@ -521,16 +559,29 @@ export class Maps {
     /**
      * Get the city name for the specified coordinates. Resolved cities are cached on dedicated
      * "city-" records for up to cityCacheDuration, but never longer than the source Google result.
+     * Lookups are always LocationIQ first, but with the "google-first" preference (PRO users) a cached
+     * Google reverse geocode result is preferred when one exists.
      * @param coordinates Coordinates to be queried.
+     * @param preference Optional provider preference, see getUserPreference().
      */
-    coordinatesToCity = async (coordinates: [number, number]): Promise<string> => {
+    coordinatesToCity = async (coordinates: [number, number], preference?: MapProviderPreference): Promise<string> => {
         if (!coordinates || coordinates.length < 2) {
             logger.warn("Maps.coordinatesToCity", coordinates, "Invalid or missing coordinates")
             return null
         }
 
         try {
-            const cacheId = `city-${this.getCoordinatesId(coordinates)}`
+            const coordinatesId = this.getCoordinatesId(coordinates)
+            const cacheId = `city-${coordinatesId}`
+
+            // Prefers Google? Use its cached reverse geocode result, if there's one with a city.
+            if (preference == "google-first") {
+                const {cached: googleCached} = await this.getCached<MapAddress>(`reverse-google-${coordinatesId}`)
+                if (googleCached?.city) {
+                    logger.debug("Maps.coordinatesToCity", "google", coordinates.join(", "), googleCached.city, "From reverse geocode cache")
+                    return googleCached.city
+                }
+            }
 
             // City already cached?
             const {cached, fromMemory} = await this.getCached<MapCity>(cacheId)
@@ -577,8 +628,9 @@ export class Maps {
     /**
      * Parse the supplied object with coordinates and return a new object with the city names.
      * @param sourceObj Object to be processed, with keys as identifiers and values as coordinates.
+     * @param preference Optional provider preference, see getUserPreference().
      */
-    coordinatesToCityFromObj = async (sourceObj: {[k: string]: [number, number]}): Promise<{[key: string]: string}> => {
+    coordinatesToCityFromObj = async (sourceObj: {[k: string]: [number, number]}, preference?: MapProviderPreference): Promise<{[key: string]: string}> => {
         const result: {[key: string]: string} = {}
         const keys = Object.keys(sourceObj || {})
 
@@ -592,7 +644,7 @@ export class Maps {
             const getCity = async (key: string): Promise<void> => {
                 try {
                     if (sourceObj[key]?.length == 2) {
-                        const city = await this.coordinatesToCity(sourceObj[key])
+                        const city = await this.coordinatesToCity(sourceObj[key], preference)
                         if (city) {
                             result[key] = city
                         }

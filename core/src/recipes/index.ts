@@ -486,7 +486,7 @@ export class Recipes {
 
             // City conditions.
             else if (prop == "cityStart" || prop == "cityEnd") {
-                const valid = await conditions.checkCity(activity, condition)
+                const valid = await conditions.checkCity(user, activity, condition)
                 if (!valid) return false
             }
 
