@@ -176,7 +176,7 @@ export const buildActivities = async (user: UserData, dbCalendar: CalendarData, 
                 if (activity.locationEnd?.length > 0) {
                     let locationString: string = activity.locationEnd.join(", ")
 
-                    // PRO users will have the location parsed into an address.
+                    // PRO users will have the location parsed into an address (LocationIQ first, Google as fallback).
                     if (user.isPro) {
                         try {
                             const address = await maps.getReverseGeocode(activity.locationEnd)

@@ -1,6 +1,27 @@
 // Strautomator Core: Maps types
 
 /**
+ * Supported geocoding providers.
+ */
+export type MapProvider = "google" | "locationiq"
+
+/**
+ * Cached city name for a set of coordinates.
+ */
+export interface MapCity {
+    /** City name. */
+    city: string
+    /** Country name. */
+    country?: string
+    /** Geocoding provider that resolved the city. */
+    provider: MapProvider
+    /** Timestamp when the city was cached. */
+    dateCached: Date
+    /** Expiry date (used as TTL in Firestore). */
+    dateExpiry: Date
+}
+
+/**
  * Detailed address with neighborhood, city, state and country.
  */
 export interface MapAddress {
@@ -12,6 +33,8 @@ export interface MapAddress {
     state?: string
     /** Country name. */
     country?: string
+    /** Geocoding provider that resolved this address. */
+    provider?: MapProvider
     /** Timestamp when that address was last resolved. */
     dateCached?: Date
     /** Expiry date (used as TTL in Firestore). */
