@@ -7,6 +7,7 @@ import {WebError, renderError, renderJson} from "../../../utils/web"
 
 /**
  * Resolve event addresses with Google, without adding a country bias.
+ * Club event addresses are often free-text venue names, which LocationIQ resolves poorly.
  */
 export default defineEventHandler(async (event) => {
     try {

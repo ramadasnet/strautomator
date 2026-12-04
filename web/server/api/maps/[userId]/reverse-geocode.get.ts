@@ -10,14 +10,14 @@ import {renderError, renderJson} from "../../../utils/web"
  */
 export default defineEventHandler(async (event) => {
     try {
-        const user = await requestValidator(event)
+        await requestValidator(event)
         const queryObject = getQuery(event)
         if (!queryObject.c) throw new Error("Missing query coordinates")
 
         const query = queryObject.c.toString()
         const coordinates = query.split(",").map((c) => parseFloat(c))
-        const provider = user.isPro || Math.random() > 0.7 ? "google" : "locationiq"
-        const result = await maps.getReverseGeocode(coordinates as [number, number], provider)
+        // LocationIQ first, Google only as fallback.
+        const result = await maps.getReverseGeocode(coordinates as [number, number])
 
         return renderJson(event, result)
     } catch (ex) {
