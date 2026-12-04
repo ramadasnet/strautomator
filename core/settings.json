@@ -329,9 +329,10 @@
         "cachePrecision": 2,
         // Cache geolocation results in memory for up to 48 hours. Value set in seconds.
         "cacheDuration": 172800,
-        // Geolocation will be cached on the database for up to 30 days. Value set in seconds.
-        // Google's terms allow caching geocoded results for at most 30 days, do not go higher.
-        "maxCacheDuration": 2592000,
+        // Geolocation will be cached on the database for up to 28 days. Value set in seconds.
+        // Google's terms allow caching geocoded results for at most 30 days, and Firestore TTL deletion
+        // can lag behind the expiry date, so keep a safety margin and do not go higher.
+        "maxCacheDuration": 2419200,
         // Resolved city names will be cached on the database for up to 60 days. Value set in seconds.
         // City records sourced from Google never outlive the source result (maxCacheDuration).
         "cityCacheDuration": 5184000,

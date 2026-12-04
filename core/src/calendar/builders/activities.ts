@@ -180,7 +180,8 @@ export const buildActivities = async (user: UserData, dbCalendar: CalendarData, 
                     if (user.isPro) {
                         try {
                             const address = await maps.getReverseGeocode(activity.locationEnd)
-                            locationString = _.values(_.pick(address, ["neighborhood", "city", "country"])).join(", ")
+                            const addressString = _.compact(_.values(_.pick(address, ["neighborhood", "city", "country"]))).join(", ")
+                            if (addressString) locationString = addressString
                         } catch (locationEx) {
                             logger.error("Calendar.buildActivities", logHelper.user(user), logHelper.activity(activity), `Can't fetch address for ${locationString}`)
                         }

@@ -181,6 +181,7 @@ export class Maps {
     ): Promise<T> => {
         const cachedProviders: MapProvider[] = []
         let fallback: T = null
+        let lastError: Error = null
 
         // Reuse a cached result from any of the providers before calling their APIs.
         for (const provider of providers) {
@@ -227,12 +228,17 @@ export class Maps {
 
                 fallback = fallback || result
             } catch (ex) {
-                const isLast = provider == providers[providers.length - 1]
-                if (getTimeoutSignal()?.aborted || (isLast && !fallback)) {
+                if (getTimeoutSignal()?.aborted) {
                     throw ex
                 }
-                logger.warn(logName, provider, ...logDetails, isLast ? "Failed, using the partial result" : "Failed, trying the next provider", ex)
+                lastError = ex
+                logger.warn(logName, provider, ...logDetails, "Failed", ex)
             }
+        }
+
+        // A provider failed and nothing usable was found? Raise the failure instead of reporting "no results".
+        if (!fallback && lastError) {
+            throw lastError
         }
 
         return fallback
@@ -553,8 +559,13 @@ export class Maps {
             const toCache: MapCity = {city: address.city, provider: address.provider, dateCached: now.toDate(), dateExpiry: dateExpiry}
             if (address.country) toCache.country = address.country
 
-            await database.set("maps", toCache, cacheId)
-            this.cacheLocation(cacheId, toCache)
+            // City already resolved, so a failed cache write should not fail the lookup.
+            try {
+                await database.set("maps", toCache, cacheId)
+                this.cacheLocation(cacheId, toCache)
+            } catch (cacheEx) {
+                logger.warn("Maps.coordinatesToCity", coordinates, "Failed to cache the city", cacheEx)
+            }
 
             return address.city
         } catch (ex) {
