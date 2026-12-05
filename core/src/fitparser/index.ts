@@ -172,6 +172,18 @@ export class FitParser {
                 fitFileActivity.respirationMin = _.min(respirationMins)
             }
 
+            // Foot-sport cycles are strides; each stride counts as two steps.
+            const totalSteps = _.sumBy(sessions, (session: {sport?: string; totalCycles?: number; totalStrides?: number}) => {
+                if (!["running", "walking", "hiking"].includes(session.sport)) {
+                    return 0
+                }
+                const cycles = session.totalCycles ?? session.totalStrides
+                return Number.isSafeInteger(cycles) && cycles > 0 ? cycles * 2 : 0
+            })
+            if (totalSteps > 0) {
+                fitFileActivity.totalSteps = totalSteps
+            }
+
             // Device-calculated descent. Prefer this over a Strava altitude estimate.
             const descents = sessions.map((s) => s.totalDescent).filter((v) => _.isNumber(v))
             if (descents.length > 0) {

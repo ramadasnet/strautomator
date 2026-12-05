@@ -36,6 +36,8 @@ export interface FitFileActivity {
     respirationMax?: number
     /** Minimum respiration rate in breaths per minute. */
     respirationMin?: number
+    /** Total steps from running, walking and hiking sessions. */
+    totalSteps?: number
     /** Pedal L/R avg. torque effectiveness (0-100). */
     pedalTorqueEffect?: number
     /** Pedal L/R avg. smoothness (0-100). */
