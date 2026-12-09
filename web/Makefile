@@ -16,7 +16,7 @@ build:
 update:
 	-rm -rf ./node_modules/strautomator-core
 	-ncu -u -x nuxt
-	npm version $(shell date '+%y.%-V%u.1%H%M') --force --allow-same-version --no-git-tag-version
+	npm version $(shell date '+%g %V %u %H %M' | awk '{print $$1"."($$2+0)$$3"."($$4*100+$$5)}') --force --allow-same-version --no-git-tag-version
 	npm install
 	-npm audit fix
 

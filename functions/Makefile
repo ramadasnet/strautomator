@@ -16,7 +16,7 @@ update:
 	-rm -rf ./node_modules/strautomator-core
 	-ncu -u -x chalk,strautomator-core
 	-ncu -u --target minor -x strautomator-core
-	npm version $(shell date '+%y.%-V%u.1%H%M') --force --allow-same-version --no-git-tag-version
+	npm version $(shell date '+%g %V %u %H %M' | awk '{print $$1"."($$2+0)$$3"."($$4*100+$$5)}') --force --allow-same-version --no-git-tag-version
 	npm install
 	$(TSC)
 

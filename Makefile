@@ -1,4 +1,4 @@
-VERSION:= $(shell date '+%y.%-V%u.1%H%M')
+VERSION:= $(shell date '+%g %V %u %H %M' | awk '{print $$1"."($$2+0)$$3"."($$4*100+$$5)}')
 
 # Clean Git tags.
 clean-tags:
