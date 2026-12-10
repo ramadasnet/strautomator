@@ -39,18 +39,20 @@ const proHome = {id: "1", displayName: "pro", isPro: true, preferences: {homeLoc
 const proNoHome = {id: "2", displayName: "pro", isPro: true, preferences: {}} as any
 const freeHome = {id: "3", displayName: "free", isPro: false, preferences: {homeLocation: {name: "Berlin", coordinates: home}}} as any
 
+const sameCoords = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1]
+
 const run = async () => {
     // No GPS + home location set: weather fetched for the home location.
     requested = []
     let result = await weather.getActivityWeather(proHome, indoor, false)
     assert(result?.start && result?.end, "no-GPS activity with home location gets start / end weather")
-    assert(requested.length == 2 && requested.every((c) => c == home), "no-GPS activity uses the home coordinates")
+    assert(requested.length == 2 && requested.every((c) => sameCoords(c, home)), "no-GPS activity uses the home coordinates")
     assert(!indoor.locationStart && !indoor.locationEnd && !indoor.hasLocation, "home location is not added to the activity")
 
     // Long activity: mid weather also uses the home location.
     requested = []
     result = await weather.getActivityWeather(proHome, {...indoor, totalTime: 9000}, false)
-    assert(result?.mid && requested.length == 3 && requested.every((c) => c == home), "no-GPS long activity gets mid weather from the home location")
+    assert(result?.mid && requested.length == 3 && requested.every((c) => sameCoords(c, home)), "no-GPS long activity gets mid weather from the home location")
 
     // No GPS + no home location: no weather.
     requested = []
@@ -66,7 +68,7 @@ const run = async () => {
     // GPS activity ignores the home location.
     requested = []
     result = await weather.getActivityWeather(proHome, outdoor, false)
-    assert(result?.start && requested.length == 2 && requested.every((c) => c == gps), "GPS activity ignores the home location")
+    assert(result?.start && requested.length == 2 && requested.every((c) => sameCoords(c, gps)), "GPS activity ignores the home location")
 
     // Weather conditions (temperature, windSpeed, humidity, AQI) work on no-GPS activities via the home location.
     assert(await checkWeather(proHome, indoor, {property: "weather.temperature", operator: ">", value: 5} as any), "temperature condition passes on no-GPS activity with home location")
