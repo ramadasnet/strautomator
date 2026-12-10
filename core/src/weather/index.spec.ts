@@ -93,6 +93,14 @@ const run = async () => {
     validateUserPreferences(nullCoordsUser)
     assert(nullCoordsUser.preferences.homeLocation == FieldValue.delete(), "null or empty coordinates deleted")
 
+    const badNameObjUser: any = {id: "1", displayName: "pro", isPro: true, preferences: {homeLocation: {name: {toString: 0}, coordinates: [91, 0]}}}
+    validateUserPreferences(badNameObjUser)
+    assert(badNameObjUser.preferences.homeLocation == FieldValue.delete(), "non-string object name deleted")
+
+    const numericNameUser: any = {id: "1", displayName: "pro", isPro: true, preferences: {homeLocation: {name: 123, coordinates: home}}}
+    validateUserPreferences(numericNameUser)
+    assert(numericNameUser.preferences.homeLocation == FieldValue.delete(), "numeric name deleted")
+
     const freePrefUser: any = {id: "3", displayName: "free", isPro: false, preferences: {homeLocation: {name: "Berlin", coordinates: home}}}
     validateUserPreferences(freePrefUser)
     assert(freePrefUser.preferences.homeLocation == FieldValue.delete(), "home location removed for non-PRO user")

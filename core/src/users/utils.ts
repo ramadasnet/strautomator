@@ -85,7 +85,7 @@ export const validateUserPreferences = (user: Partial<UserData>): void => {
             const parseCoord = (c: any): number => (typeof c == "number" || (typeof c == "string" && c.trim() != "") ? Number(c) : NaN)
             const coords = Array.isArray(home?.coordinates) && home.coordinates.length == 2 ? home.coordinates.map(parseCoord) : []
             const [lat, lon] = coords
-            const name = home?.name?.toString().trim().substring(0, 200)
+            const name = typeof home?.name == "string" ? home.name.trim().substring(0, 200) : ""
             if (!name || coords.length != 2 || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
                 fields.push("homeLocation: invalid")
                 user.preferences.homeLocation = FieldValue.delete() as any
