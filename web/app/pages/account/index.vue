@@ -652,6 +652,7 @@ const homeLocations = ref<{name: string; coordinates: [number, number]}[]>(initi
 const searchHomeLocation = ref("")
 const homeLocationLoading = ref(false)
 let homeLocationTimerId: number | null = null
+let homeLocationRequestId = 0
 const listAiProviders = [
     {value: "", title: "Auto"},
     {value: "anthropic", title: "Anthropic"},
@@ -752,6 +753,8 @@ watch(
  */
 watch(searchHomeLocation, (value) => {
     if (homeLocationTimerId) clearTimeout(homeLocationTimerId)
+    homeLocationRequestId++
+    homeLocationLoading.value = false
     if (!value) {
         if (!homeLocation.value) homeLocations.value = []
         return
@@ -760,17 +763,22 @@ watch(searchHomeLocation, (value) => {
     homeLocations.value = []
     if (value.length < 3) return
 
+    const requestId = homeLocationRequestId
     homeLocationTimerId = window.setTimeout(async () => {
         try {
             homeLocationLoading.value = true
             const data: any[] = await api(`/api/maps/${user.value.id}/geocode`, {query: {address: value}})
-            if (searchHomeLocation.value == value) {
+            if (requestId == homeLocationRequestId && searchHomeLocation.value == value) {
                 homeLocations.value = (data || []).map((loc) => ({name: loc.address, coordinates: [loc.latitude, loc.longitude]}))
             }
         } catch (ex) {
-            webError("Account.searchHomeLocation", ex)
+            if (requestId == homeLocationRequestId) {
+                webError("Account.searchHomeLocation", ex)
+            }
         } finally {
-            homeLocationLoading.value = false
+            if (requestId == homeLocationRequestId) {
+                homeLocationLoading.value = false
+            }
         }
     }, 1000)
 })
