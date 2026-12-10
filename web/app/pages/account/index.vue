@@ -117,6 +117,27 @@
                             Need help choosing a weather provider?
                         </nuxt-link>
                     </div>
+                    <div class="mt-6">
+                        <v-autocomplete
+                            v-model="homeLocation"
+                            v-model:search="searchHomeLocation"
+                            :label="user.isPro ? 'Home location' : 'Home location (PRO only)'"
+                            placeholder="Search for a city or address"
+                            item-title="name"
+                            item-value="coordinates"
+                            :items="homeLocations"
+                            :loading="homeLocationLoading"
+                            :disabled="!user.isPro"
+                            :no-data-text="searchHomeLocation && searchHomeLocation.length >= 3 ? (homeLocationLoading ? 'Searching...' : 'No locations found') : 'Type at least 3 characters to search'"
+                            prepend-inner-icon="mdi-home-map-marker"
+                            return-object
+                            clearable
+                            no-filter
+                            variant="outlined"
+                            rounded
+                        ></v-autocomplete>
+                        <div class="text-body-2 mt-n2">Used only to get the weather for activities without GPS data (indoor or treadmill activities). It's kept private and never added to your Strava activities.</div>
+                    </div>
 
                     <v-divider class="mt-6 mb-4" />
                     <div class="mt-n1">
@@ -558,6 +579,7 @@ const initialAiProvider = preferences.aiProvider || ""
 const initialWeatherProvider = user.value.isPro ? preferences.weatherProvider || null : null
 const initialWeatherUnit = preferences.weatherUnit || "c"
 const initialWindSpeedUnit = preferences.windSpeedUnit ? preferences.windSpeedUnit : initialWeatherUnit == "f" ? "mph" : "kph"
+const initialHomeLocation = user.value.isPro ? preferences.homeLocation || null : null
 const initialWeatherProviders = _.cloneDeep(store.weatherProviders)
 
 const now = dayjs()
@@ -625,6 +647,11 @@ const aiProvider = ref(initialAiProvider)
 const weatherProvider = ref(initialWeatherProvider)
 const weatherUnit = ref(initialWeatherUnit)
 const windSpeedUnit = ref(initialWindSpeedUnit)
+const homeLocation = ref<{name: string; coordinates: [number, number]} | null>(initialHomeLocation)
+const homeLocations = ref<{name: string; coordinates: [number, number]}[]>(initialHomeLocation ? [initialHomeLocation] : [])
+const searchHomeLocation = ref("")
+const homeLocationLoading = ref(false)
+let homeLocationTimerId: number | null = null
 const listAiProviders = [
     {value: "", title: "Auto"},
     {value: "anthropic", title: "Anthropic"},
@@ -694,13 +721,57 @@ const preferenceChanged = (newValue: any, oldValue: any) => {
 }
 
 watch(
-    [ftpAutoUpdate, linksOn, delayedProcessing, gearwearDelayDays, gearwearBatteryAlert, activityHashtag, weatherProvider, weatherUnit, windSpeedUnit, language, noSuffixes, privacyMode, resetCounter, dateResetCounter, aiEnabled, aiProvider],
+    [
+        ftpAutoUpdate,
+        linksOn,
+        delayedProcessing,
+        gearwearDelayDays,
+        gearwearBatteryAlert,
+        activityHashtag,
+        weatherProvider,
+        weatherUnit,
+        windSpeedUnit,
+        homeLocation,
+        language,
+        noSuffixes,
+        privacyMode,
+        resetCounter,
+        dateResetCounter,
+        aiEnabled,
+        aiProvider
+    ],
     (newValues, oldValues) => {
         if (newValues.some((value, index) => value != oldValues[index])) {
             preferenceChanged(true, false)
         }
     }
 )
+
+/**
+ * Search the home location using the maps geocoder (debounced).
+ */
+watch(searchHomeLocation, (value) => {
+    if (homeLocationTimerId) clearTimeout(homeLocationTimerId)
+    if (!value) {
+        if (!homeLocation.value) homeLocations.value = []
+        return
+    }
+    if (value.length < 3 || value == homeLocation.value?.name) return
+
+    homeLocationTimerId = window.setTimeout(async () => {
+        try {
+            homeLocationLoading.value = true
+            const data: any[] = await api(`/api/maps/${user.value.id}/geocode`, {query: {address: value}})
+            if (searchHomeLocation.value == value) {
+                homeLocations.value = (data || []).map((loc) => ({name: loc.address, coordinates: [loc.latitude, loc.longitude]}))
+            }
+        } catch (ex) {
+            webError("Account.searchHomeLocation", ex)
+        } finally {
+            homeLocationLoading.value = false
+        }
+    }, 1000)
+})
 
 /**
  * Revoke an MCP client session.
@@ -930,6 +1001,7 @@ const savePreferences = async () => {
             weatherProvider: weatherProvider.value,
             weatherUnit: weatherUnit.value,
             windSpeedUnit: windSpeedUnit.value,
+            homeLocation: user.value.isPro ? homeLocation.value || null : undefined,
             language: language.value,
             aiEnabled: aiEnabled.value,
             aiProvider: aiProvider.value,
@@ -982,6 +1054,10 @@ onMounted(() => {
         refreshUser()
     }
     loadData()
+})
+
+onBeforeUnmount(() => {
+    if (homeLocationTimerId) clearTimeout(homeLocationTimerId)
 })
 
 onBeforeRouteLeave(async () => {
