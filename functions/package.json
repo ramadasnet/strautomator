@@ -1,6 +1,6 @@
 {
     "name": "strautomator-functions",
-    "version": "26.504.1521",
+    "version": "26.504.1532",
     "description": "Strautomator Cloud functions.",
     "author": "Igor Ramadas",
     "main": "index.js",
