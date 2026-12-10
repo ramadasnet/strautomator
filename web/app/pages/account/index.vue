@@ -117,7 +117,7 @@
                             Need help choosing a weather provider?
                         </nuxt-link>
                     </div>
-                    <div class="mt-6">
+                    <div :class="{'mt-4': user.isPro}">
                         <v-autocomplete
                             v-model="homeLocation"
                             v-model:search="searchHomeLocation"
