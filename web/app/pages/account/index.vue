@@ -756,7 +756,9 @@ watch(searchHomeLocation, (value) => {
         if (!homeLocation.value) homeLocations.value = []
         return
     }
-    if (value.length < 3 || value == homeLocation.value?.name) return
+    if (value == homeLocation.value?.name) return
+    homeLocations.value = []
+    if (value.length < 3) return
 
     homeLocationTimerId = window.setTimeout(async () => {
         try {
