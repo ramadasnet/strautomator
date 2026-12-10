@@ -45,6 +45,15 @@ export default defineEventHandler(async (event) => {
             setOrDelete("weatherProvider", "")
         }
 
+        // Home location: set to an object with name and coordinates, or null / empty to clear it.
+        if (!_.isUndefined(body.homeLocation) && !_.isEqual(body.homeLocation || null, user.preferences.homeLocation || null)) {
+            if (body.homeLocation) {
+                preferences.homeLocation = {name: body.homeLocation.name, coordinates: body.homeLocation.coordinates}
+            } else if (user.preferences.homeLocation) {
+                preferences.homeLocation = FieldValue.delete() as any
+            }
+        }
+
         if (preferenceChanged("weatherUnit")) {
             setOrDelete("weatherUnit", "c")
         }

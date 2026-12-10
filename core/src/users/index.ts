@@ -1022,7 +1022,7 @@ export class Users {
     update = async (user: Partial<UserData>, replace?: boolean): Promise<void> => {
         try {
             const logs = []
-            const logValue = (value: any) => (value == FieldValue.delete() ? "deleted" : value)
+            const logValue = (value: any) => (value == FieldValue.delete() ? "deleted" : _.isPlainObject(value) ? "updated" : value)
 
             if (!replace) {
                 if (user.profile) {

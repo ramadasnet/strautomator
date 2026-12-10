@@ -135,6 +135,8 @@ export interface UserPreferences {
     weatherUnit?: "c" | "f"
     /** Wind speed unit. */
     windSpeedUnit?: "m/s" | "kph" | "mph"
+    /** Home location, used to fetch weather for activities without GPS data. */
+    homeLocation?: UserHomeLocation
     /** First day of week, defaults to sunday. */
     firstDayOfWeek?: "sunday" | "monday"
     /** Calendar template. */
@@ -149,6 +151,16 @@ export interface UserPreferences {
     privacyMode?: boolean
     /** Show ads in the website (in case of PRO account)? */
     showAds?: boolean
+}
+
+/**
+ * User home location (private, used only for weather lookups).
+ */
+export interface UserHomeLocation {
+    /** Display name (city / address). */
+    name: string
+    /** Latitude and longitude. */
+    coordinates: [number, number]
 }
 
 /**

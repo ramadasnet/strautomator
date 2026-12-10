@@ -79,6 +79,21 @@ export const validateUserPreferences = (user: Partial<UserData>): void => {
             user.preferences.weatherProvider = _.sample(settings.weather.defaultProviders.free)
         }
 
+        // Home location must have a name and valid coordinates.
+        if (hasValue(user, "homeLocation")) {
+            const home = user.preferences.homeLocation
+            const parseCoord = (c: any): number => (typeof c == "number" || (typeof c == "string" && c.trim() != "") ? Number(c) : NaN)
+            const coords = Array.isArray(home?.coordinates) && home.coordinates.length == 2 ? home.coordinates.map(parseCoord) : []
+            const [lat, lon] = coords
+            const name = typeof home?.name == "string" ? home.name.trim().substring(0, 200) : ""
+            if (!name || coords.length != 2 || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                fields.push("homeLocation: invalid")
+                user.preferences.homeLocation = FieldValue.delete() as any
+            } else {
+                user.preferences.homeLocation = {name: name, coordinates: [lat, lon]}
+            }
+        }
+
         // PRO only features.
         if (!user.isPro) {
             const resetFields = disableProPreferences(user)

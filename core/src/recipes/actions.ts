@@ -249,7 +249,7 @@ export const replaceTagsAction = async (user: UserData, activity: StravaActivity
             if (assign) _.assign(activityToProcess, assign)
         }
 
-        // Weather tags on the value? Fetch weather and process it, but only if activity has a location set.
+        // Weather tags on the value? Fetch weather and process it (falls back to home location if activity has no GPS).
         if (processedValue.includes("${weather.")) {
             const assign = await getWeatherTags(user, activity, recipe, processedValue)
             if (assign) _.assign(activityToProcess, assign)

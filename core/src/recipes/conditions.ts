@@ -468,8 +468,8 @@ export const checkWeather = async (user: UserData, activity: StravaActivity, con
     const op = condition.operator
     let valid = false
 
-    // If activity has no valid location data, stop right here.
-    if (!activity.hasLocation) {
+    // If activity has no valid location data (and no home location fallback), stop right here.
+    if (!weather.getActivityCoordinates(user, activity)) {
         logger.debug("Recipes.checkWeather", logHelper.activity(activity), condition, "Activity has no location data")
         return false
     }
