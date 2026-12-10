@@ -15,7 +15,7 @@ const hasValue = (user: Partial<UserData>, field: string): boolean => {
 /**
  * List of PRO-only user preferences.
  */
-export const proPreferences = ["linksOn=0", "calendarTemplate", "aiProvider", "ftpAutoUpdate", "weatherProvider"]
+export const proPreferences = ["linksOn=0", "calendarTemplate", "aiProvider", "ftpAutoUpdate", "weatherProvider", "homeLocation"]
 
 /**
  * Helper to disable PRO only preferences for the specified user, returns the list of fields that were reset.
@@ -77,6 +77,21 @@ export const validateUserPreferences = (user: Partial<UserData>): void => {
         if (hasValue(user, "weatherProvider") && user.preferences.weatherProvider && !weatherKeys.includes(user.preferences.weatherProvider)) {
             fields.push(`weatherProvider: ${user.preferences.weatherProvider}`)
             user.preferences.weatherProvider = _.sample(settings.weather.defaultProviders.free)
+        }
+
+        // Home location must have a name and valid coordinates.
+        if (hasValue(user, "homeLocation")) {
+            const home = user.preferences.homeLocation
+            const parseCoord = (c: any): number => (typeof c == "number" || (typeof c == "string" && c.trim() != "") ? Number(c) : NaN)
+            const coords = Array.isArray(home?.coordinates) && home.coordinates.length == 2 ? home.coordinates.map(parseCoord) : []
+            const [lat, lon] = coords
+            const name = home?.name?.toString().trim().substring(0, 200)
+            if (!name || coords.length != 2 || !Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                fields.push("homeLocation: invalid")
+                user.preferences.homeLocation = FieldValue.delete() as any
+            } else {
+                user.preferences.homeLocation = {name: name, coordinates: [lat, lon]}
+            }
         }
 
         // PRO only features.

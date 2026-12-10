@@ -88,6 +88,26 @@ export class Weather {
     // --------------------------------------------------------------------------
 
     /**
+     * Get the coordinates used to fetch weather for the activity. Activities without GPS data
+     * fall back to the PRO user's home location (used only for the lookup, never saved to the activity).
+     * Returns null if no coordinates are available.
+     * @param user The activity owner.
+     * @param activity The Strava activity.
+     */
+    getActivityCoordinates = (user: UserData, activity: StravaActivity): {start: [number, number]; mid: [number, number]; end: [number, number]} => {
+        if (activity.hasLocation) {
+            return {start: activity.locationStart, mid: activity.locationMid || activity.locationStart, end: activity.locationEnd}
+        }
+
+        const home = user.isPro ? user.preferences?.homeLocation?.coordinates : null
+        if (!Array.isArray(home) || home.length != 2 || !Number.isFinite(home[0]) || !Number.isFinite(home[1]) || home[0] < -90 || home[0] > 90 || home[1] < -180 || home[1] > 180) {
+            return null
+        }
+
+        return {start: home, mid: home, end: home}
+    }
+
+    /**
      * Return the weather for the specified activity.
      * Exceptions won't be thrown, will return null instead.
      * @param user The user requesting a weather report.
@@ -100,9 +120,13 @@ export class Weather {
         const activityLog = logHelper.activity(activity)
 
         try {
-            if (!activity.hasLocation) {
+            const coordinates = this.getActivityCoordinates(user, activity)
+            if (!coordinates) {
                 logger.warn("Weather.getActivityWeather", userLog, activityLog, "No start / end location, can't fetch weather")
                 return null
+            }
+            if (!activity.hasLocation) {
+                logger.info("Weather.getActivityWeather", userLog, activityLog, "No GPS data, using the home location")
             }
 
             // Stop right here if activity happened too long ago.
@@ -118,8 +142,8 @@ export class Weather {
             // Fetch weather for the start and end locations of the activity.
             let weather: ActivityWeather = {}
             try {
-                weather.start = await this.getLocationWeather({user: user, coordinates: activity.locationStart, dDate: dateStart, aqi: aqi, roundTo: WeatherRoundTo.PreviousHour, provider: provider})
-                weather.end = await this.getLocationWeather({user: user, coordinates: activity.locationEnd, dDate: dateEnd, aqi: aqi, roundTo: WeatherRoundTo.NextHour, provider: weather.start?.provider || provider || null})
+                weather.start = await this.getLocationWeather({user: user, coordinates: coordinates.start, dDate: dateStart, aqi: aqi, roundTo: WeatherRoundTo.PreviousHour, provider: provider})
+                weather.end = await this.getLocationWeather({user: user, coordinates: coordinates.end, dDate: dateEnd, aqi: aqi, roundTo: WeatherRoundTo.NextHour, provider: weather.start?.provider || provider || null})
             } catch (innerEx) {
                 logger.error("Weather.getActivityWeather", userLog, activityLog, innerEx)
             }
@@ -129,7 +153,7 @@ export class Weather {
                 try {
                     const seconds = activity.totalTime / 2
                     const dateMid = dayjs(activity.dateStart).add(seconds, "seconds").utcOffset(activity.utcStartOffset)
-                    weather.mid = await this.getLocationWeather({user: user, coordinates: activity.locationMid || activity.locationStart, dDate: dateMid, aqi: aqi, provider: weather.start?.provider || provider || null})
+                    weather.mid = await this.getLocationWeather({user: user, coordinates: coordinates.mid, dDate: dateMid, aqi: aqi, provider: weather.start?.provider || provider || null})
                 } catch (innerEx) {
                     logger.error("Weather.getActivityWeather", userLog, activityLog, "Mid location", innerEx)
                 }
