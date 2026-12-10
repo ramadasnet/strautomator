@@ -28,8 +28,8 @@
 
                     <h2 class="mt-6 mb-2">Indoor activities</h2>
                     <p>
-                        Weather needs a location, so activities without GPS data (treadmill, trainer, indoor) get no weather by default. PRO users can set a "Home location" in their account preferences, and its weather will be used for these
-                        activities. The home location is used only for the weather lookup, and is never added to your Strava activities.
+                        Weather needs a location, so activities without GPS data (treadmill, trainer, indoor) get no weather by default. You can set a "Home location" in your account preferences, and its weather will be used for these activities. The
+                        home location is used only for the weather lookup, and is never added to your Strava activities.
                     </p>
                 </div>
             </v-card-text>

@@ -5,7 +5,7 @@ import weather from "./index"
 import {WeatherRequestOptions} from "./types"
 import {checkWeather} from "../recipes/conditions"
 import {getWeatherTags} from "../recipes/actions"
-import {validateUserPreferences} from "../users/utils"
+import {disableProPreferences, validateUserPreferences} from "../users/utils"
 
 let failed = 0
 
@@ -60,10 +60,13 @@ const run = async () => {
     assert(result === null && requested.length == 0, "no-GPS activity without home location gets no weather")
     assert(weather.getActivityCoordinates(proNoHome, indoor) === null, "no coordinates without home location")
 
-    // Home location is PRO only.
+    // Free users also get the home location fallback.
     requested = []
     result = await weather.getActivityWeather(freeHome, indoor, false)
-    assert(result === null && requested.length == 0, "home location ignored for free users")
+    assert(result?.start && result?.end && requested.length == 2 && requested.every((c) => sameCoords(c, home)), "free user no-GPS activity gets weather from the home location")
+    assert(await checkWeather(freeHome, indoor, {property: "weather.temperature", operator: ">", value: 5} as any), "weather condition passes on free user no-GPS activity with home location")
+    const freeTags = await getWeatherTags(freeHome, indoor, {id: "r1", conditions: [], actions: []} as any, "${weather.icon} ${weather.temperature}")
+    assert(freeTags?.weather?.icon && freeTags.weather.temperature, "weather tags filled on free user no-GPS activity with home location")
 
     // GPS activity ignores the home location.
     requested = []
@@ -82,7 +85,7 @@ const run = async () => {
     assert(tags?.weather?.icon && tags.weather.summary && tags.weather.temperature && tags.weather.feelsLike && tags.weather.start?.temperature && tags.weather.end?.precipitation, "weather tags filled on no-GPS activity with home location")
     assert((await getWeatherTags(proNoHome, indoor, {id: "r1", conditions: [], actions: []} as any, "${weather.icon}")) === null, "no weather tags on no-GPS activity without home location")
 
-    // Preferences validation: valid PRO home location preserved, invalid coords deleted, free user home location stripped.
+    // Preferences validation: valid home location preserved, invalid coords deleted, free user home location kept.
     const validUser: any = {id: "1", displayName: "pro", isPro: true, preferences: {homeLocation: {name: "  Berlin  ", coordinates: ["52.52", "13.405"]}}}
     validateUserPreferences(validUser)
     assert(validUser.preferences.homeLocation?.name == "Berlin" && validUser.preferences.homeLocation.coordinates[0] === 52.52, "valid home location normalized")
@@ -105,7 +108,12 @@ const run = async () => {
 
     const freePrefUser: any = {id: "3", displayName: "free", isPro: false, preferences: {homeLocation: {name: "Berlin", coordinates: home}}}
     validateUserPreferences(freePrefUser)
-    assert(freePrefUser.preferences.homeLocation == FieldValue.delete(), "home location removed for non-PRO user")
+    assert(freePrefUser.preferences.homeLocation?.name == "Berlin" && freePrefUser.preferences.homeLocation.coordinates[0] === 52.52, "home location kept for free user")
+
+    // Downgrading to Free keeps the home location.
+    const downgradeUser: any = {id: "1", displayName: "pro", preferences: {homeLocation: {name: "Berlin", coordinates: home}}}
+    const resetFields = disableProPreferences(downgradeUser)
+    assert(!resetFields.includes("homeLocation") && downgradeUser.preferences.homeLocation?.name == "Berlin", "home location kept on downgrade to free")
 
     if (failed > 0) {
         console.error(`${failed} check(s) failed`)

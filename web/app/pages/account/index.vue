@@ -121,13 +121,12 @@
                         <v-autocomplete
                             v-model="homeLocation"
                             v-model:search="searchHomeLocation"
-                            :label="user.isPro ? 'Home location' : 'Home location (PRO only)'"
+                            label="Home location"
                             placeholder="Search for a city or address"
                             item-title="name"
                             item-value="coordinates"
                             :items="homeLocations"
                             :loading="homeLocationLoading"
-                            :disabled="!user.isPro"
                             :no-data-text="searchHomeLocation && searchHomeLocation.length >= 3 ? (homeLocationLoading ? 'Searching...' : 'No locations found') : 'Type at least 3 characters to search'"
                             prepend-inner-icon="mdi-home-map-marker"
                             return-object
@@ -579,7 +578,7 @@ const initialAiProvider = preferences.aiProvider || ""
 const initialWeatherProvider = user.value.isPro ? preferences.weatherProvider || null : null
 const initialWeatherUnit = preferences.weatherUnit || "c"
 const initialWindSpeedUnit = preferences.windSpeedUnit ? preferences.windSpeedUnit : initialWeatherUnit == "f" ? "mph" : "kph"
-const initialHomeLocation = user.value.isPro ? preferences.homeLocation || null : null
+const initialHomeLocation = preferences.homeLocation || null
 const initialWeatherProviders = _.cloneDeep(store.weatherProviders)
 
 const now = dayjs()
@@ -1011,7 +1010,7 @@ const savePreferences = async () => {
             weatherProvider: weatherProvider.value,
             weatherUnit: weatherUnit.value,
             windSpeedUnit: windSpeedUnit.value,
-            homeLocation: user.value.isPro ? homeLocation.value || null : undefined,
+            homeLocation: homeLocation.value || null,
             language: language.value,
             aiEnabled: aiEnabled.value,
             aiProvider: aiProvider.value,

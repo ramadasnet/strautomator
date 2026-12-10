@@ -135,7 +135,7 @@ export interface UserPreferences {
     weatherUnit?: "c" | "f"
     /** Wind speed unit. */
     windSpeedUnit?: "m/s" | "kph" | "mph"
-    /** Home location, used to fetch weather for activities without GPS data (PRO only). */
+    /** Home location, used to fetch weather for activities without GPS data. */
     homeLocation?: UserHomeLocation
     /** First day of week, defaults to sunday. */
     firstDayOfWeek?: "sunday" | "monday"

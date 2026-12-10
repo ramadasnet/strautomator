@@ -89,7 +89,7 @@ export class Weather {
 
     /**
      * Get the coordinates used to fetch weather for the activity. Activities without GPS data
-     * fall back to the PRO user's home location (used only for the lookup, never saved to the activity).
+     * fall back to the user's home location (used only for the lookup, never saved to the activity).
      * Returns null if no coordinates are available.
      * @param user The activity owner.
      * @param activity The Strava activity.
@@ -99,7 +99,7 @@ export class Weather {
             return {start: activity.locationStart, mid: activity.locationMid || activity.locationStart, end: activity.locationEnd}
         }
 
-        const home = user.isPro ? user.preferences?.homeLocation?.coordinates : null
+        const home = user?.preferences?.homeLocation?.coordinates
         if (!Array.isArray(home) || home.length != 2 || !Number.isFinite(home[0]) || !Number.isFinite(home[1]) || home[0] < -90 || home[0] > 90 || home[1] < -180 || home[1] > 180) {
             return null
         }
