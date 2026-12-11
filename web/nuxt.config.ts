@@ -66,7 +66,7 @@ export default defineNuxtConfig({
                 {rel: "stylesheet", href: "https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900&display=swap"}
             ],
             // Umami analytics, skipped on the dev server so local and tunnel visits do not pollute the stats.
-            script: process.env.NODE_ENV === "development" ? [] : [{src: "https://todeolho.ramadas.net/script.js", defer: true, "data-website-id": "bf85bdbc-5013-46e1-9ee4-9874199893c5"}],
+            script: process.env.NODE_ENV === "development" ? [] : [{src: "https://todeolho.ramadas.net/script.js", defer: true, "data-website-id": "bf85bdbc-5013-46e1-9ee4-9874199893c5", "data-exclude-search": "true"}],
             // Vuetify relies on CSS cascade layers, and their order is defined by whichever stylesheet declares them
             // first. Component styles can load before the main Vuetify styles, so the order must be set upfront.
             style: [
