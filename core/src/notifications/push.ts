@@ -36,6 +36,16 @@ export const getDeviceId = (endpoint: string): string => {
 }
 
 /**
+ * Create a client validation error with HTTP status 400.
+ * @param message Error message.
+ */
+const badRequestError = (message: string): Error => {
+    const err: any = new Error(message)
+    err.statusCode = 400
+    return err
+}
+
+/**
  * Validate that a push endpoint is a public HTTPS URL.
  * @param endpoint Push service endpoint URL.
  */
@@ -44,16 +54,16 @@ export const validatePushEndpoint = (endpoint: string): URL => {
     try {
         parsed = new URL(endpoint)
     } catch {
-        throw new Error("Invalid push endpoint URL")
+        throw badRequestError("Invalid push endpoint URL")
     }
 
     if (parsed.protocol != "https:") {
-        throw new Error("Push endpoint must use HTTPS")
+        throw badRequestError("Push endpoint must use HTTPS")
     }
 
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "")
     if (!host || host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-        throw new Error("Invalid push endpoint host")
+        throw badRequestError("Invalid push endpoint host")
     }
 
     const ipVersion = net.isIP(host)
@@ -61,11 +71,11 @@ export const validatePushEndpoint = (endpoint: string): URL => {
         const parts = host.split(".").map(Number)
         const isPrivate = parts[0] == 10 || parts[0] == 127 || parts[0] == 0 || (parts[0] == 169 && parts[1] == 254) || (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] == 192 && parts[1] == 168)
         if (isPrivate) {
-            throw new Error("Invalid push endpoint host")
+            throw badRequestError("Invalid push endpoint host")
         }
     } else if (ipVersion == 6) {
         if (host == "::1" || host == "::" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) {
-            throw new Error("Invalid push endpoint host")
+            throw badRequestError("Invalid push endpoint host")
         }
     }
 
@@ -248,18 +258,23 @@ export class PushNotifications {
      */
     saveSubscription = async (user: UserData, endpoint: string, keys: PushSubscriptionKeys, userAgent?: string): Promise<PushSubscriptionData> => {
         if (!user?.id) throw new Error("Invalid user")
-        if (!endpoint || typeof endpoint != "string") throw new Error("Missing push endpoint")
-        if (!keys?.p256dh || !keys?.auth) throw new Error("Missing push subscription keys")
+        if (!endpoint || typeof endpoint != "string") throw badRequestError("Missing push endpoint")
+        if (!keys || typeof keys.p256dh != "string" || !keys.p256dh || typeof keys.auth != "string" || !keys.auth) throw badRequestError("Missing push subscription keys")
 
         validatePushEndpoint(endpoint)
 
         const p256dhBytes = Buffer.from(keys.p256dh, "base64url")
         const authBytes = Buffer.from(keys.auth, "base64url")
         if (p256dhBytes.length != 65 || p256dhBytes[0] != 4) {
-            throw new Error("Invalid p256dh key")
+            throw badRequestError("Invalid p256dh key")
+        }
+        try {
+            crypto.ECDH.convertKey(p256dhBytes, "prime256v1")
+        } catch {
+            throw badRequestError("Invalid p256dh key")
         }
         if (authBytes.length != 16) {
-            throw new Error("Invalid auth secret")
+            throw badRequestError("Invalid auth secret")
         }
 
         const deviceId = getDeviceId(endpoint)
