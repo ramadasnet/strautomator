@@ -154,7 +154,7 @@
         "crypto": {
             "algorithm": "aes-256-cbc",
             // List of property names that should be saved in encrypted format.
-            "fields": ["accessToken", "previousAccessToken", "refreshToken", "urlToken", "password", "cryptoKey"],
+            "fields": ["accessToken", "previousAccessToken", "refreshToken", "urlToken", "password", "cryptoKey", "privateKey", "p256dh", "authSecret"],
             // Encryption key and IV must be set on the settings.secret.json file, or via the
             // $STR_database_crypto_key and $STR_database_crypto_iv environment variables.
             "key": null,
@@ -394,7 +394,16 @@
         // Messages will auto expire after 4 months.
         "defaultExpireDays": 120,
         // Send notifications via email if unread notifications hits a certain count.
-        "emailReminderCount": 10
+        "emailReminderCount": 10,
+        // Web Push notification delivery settings.
+        "push": {
+            // Maximum number of push subscriptions stored per user.
+            "maxSubscriptionsPerUser": 10,
+            // HTTP request timeout in milliseconds when delivering to push services.
+            "timeout": 10000,
+            // Time-to-live in seconds for undelivered push notifications.
+            "ttl": 86400
+        }
     },
     "oauth": {
         // Auth failure date is reset after 14 days by default.

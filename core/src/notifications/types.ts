@@ -53,3 +53,63 @@ export interface GearWearNotification extends BaseNotification {
     /** Component name. */
     component: string
 }
+
+/**
+ * Browser Web Push subscription encryption keys.
+ */
+export interface PushSubscriptionKeys {
+    /** Client P-256 public key, base64url encoded. */
+    p256dh: string
+    /** Client authentication secret, base64url encoded. */
+    auth: string
+}
+
+/**
+ * Stored Web Push subscription for a user device.
+ */
+export interface PushSubscriptionData {
+    /** Document ID (${userId}-${deviceId}). */
+    id: string
+    /** User ID. */
+    userId: string
+    /** Deterministic device ID derived from the push endpoint. */
+    deviceId: string
+    /** Push service endpoint URL. */
+    endpoint: string
+    /** Client P-256 public key (encrypted in database). */
+    p256dh: string
+    /** Client authentication secret (encrypted in database). */
+    authSecret: string
+    /** Optional browser user agent string. */
+    userAgent?: string
+    /** Date subscription was created. */
+    dateCreated: Date
+    /** Date subscription was last updated. */
+    dateUpdated?: Date
+}
+
+/**
+ * Web Push notification payload sent to the service worker.
+ */
+export interface PushPayload {
+    /** Notification title. */
+    title: string
+    /** Notification body text. */
+    body: string
+    /** App path opened when the notification is clicked. */
+    url?: string
+    /** Optional tag to collapse/replace notifications with the same tag. */
+    tag?: string
+}
+
+/**
+ * VAPID key pair used to sign Web Push requests (RFC 8292).
+ */
+export interface VapidKeys {
+    /** Uncompressed P-256 public key (65 bytes), base64url encoded. */
+    publicKey: string
+    /** Private key scalar d, base64url encoded (encrypted in database). */
+    privateKey: string
+    /** Date key pair was generated. */
+    dateCreated?: Date
+}
