@@ -15,6 +15,7 @@ const VAPID_TOKEN_SECONDS = 12 * 3600
 const RECORD_SIZE = 4096
 const TITLE_MAX_CHARS = 100
 const BODY_MAX_CHARS = 180
+const DEVICE_ID_REGEX = /^[0-9a-f]{24}$/
 
 /**
  * Truncate and normalize whitespace for notification text.
@@ -219,6 +220,9 @@ export class PushNotifications {
      * @param deviceId Deterministic device ID derived from the endpoint.
      */
     getSubscription = async (user: UserData, deviceId: string): Promise<PushSubscriptionData> => {
+        if (!deviceId || !DEVICE_ID_REGEX.test(deviceId)) {
+            return null
+        }
         const id = `${user.id}-${deviceId}`
         const sub: PushSubscriptionData = await database.get(COLLECTION, id)
         if (!sub || sub.userId != user.id) {
@@ -302,6 +306,9 @@ export class PushNotifications {
      * @param deviceId Deterministic device ID.
      */
     deleteSubscription = async (user: UserData, deviceId: string): Promise<boolean> => {
+        if (!deviceId || !DEVICE_ID_REGEX.test(deviceId)) {
+            return false
+        }
         const id = `${user.id}-${deviceId}`
         const deleted = await database.delete(COLLECTION, id)
         if (deleted > 0) {
