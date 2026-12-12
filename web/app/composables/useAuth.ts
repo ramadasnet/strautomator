@@ -15,9 +15,13 @@ const goToOAuth = (action: "login" | "logout", redirectUrl?: string) => {
  */
 export const useAuth = () => {
     const route = useRoute()
+    const push = usePushNotifications()
 
     return {
         login: (redirectUrl?: string) => goToOAuth("login", redirectUrl ?? route.fullPath),
-        logout: (redirectUrl?: string) => goToOAuth("logout", redirectUrl ?? route.fullPath)
+        logout: async (redirectUrl?: string) => {
+            await push.disable().catch(() => {})
+            return goToOAuth("logout", redirectUrl ?? route.fullPath)
+        }
     }
 }
