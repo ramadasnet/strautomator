@@ -9,17 +9,20 @@ const settings = setmeup.settings
  */
 export default defineEventHandler((event) => {
     const path = event.url.pathname
-    const url = path + event.url.search
+    const search = event.url.search
+    const url = path + search
 
-    if (url == "/") {
+    // Root has no page of its own, so redirect it even with a query string (ex: ?ref=...), which is kept.
+    if (path == "/") {
         // Force remove the www.
         if (getRequestHost(event).toLowerCase().substring(0, 4) == "www.") {
-            return sendRedirect(event, settings.app.url, 301)
+            return sendRedirect(event, settings.app.url + search, 301)
         }
 
         // Logged users go to dashboard, others to home.
         const cookie = getRequestHeader(event, "cookie")
-        return sendRedirect(event, cookie?.includes(`${settings.cookie.sessionName}=`) ? "/dashboard" : "/home", 302)
+        const target = cookie?.includes(`${settings.cookie.sessionName}=`) ? "/dashboard" : "/home"
+        return sendRedirect(event, target + search, 302)
     }
 
     const redirect = settings.app.redirects?.find((r) => r.from === url) ?? settings.app.redirects?.find((r) => r.from === path)
