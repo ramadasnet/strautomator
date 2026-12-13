@@ -23,7 +23,7 @@ const onServiceWorkerMessage = (event: MessageEvent) => {
 
 onMounted(() => {
     if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch(() => {})
+        navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch((ex) => console.error("App.serviceWorker.register", ex))
         navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage)
     }
 })

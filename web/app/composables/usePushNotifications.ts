@@ -40,7 +40,8 @@ export const isStandalonePwa = (): boolean => {
  * Whether the current browser is on iOS / iPadOS (where Web Push requires Home Screen installation).
  */
 export const isIosDevice = (): boolean => {
-    return import.meta.client && /iPad|iPhone|iPod/.test(navigator.userAgent)
+    // iPadOS 13+ Safari reports a desktop Mac user agent, so also detect touch-capable "MacIntel".
+    return import.meta.client && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
 }
 
 /**
@@ -75,6 +76,7 @@ export const usePushNotifications = () => {
         const registration = await navigator.serviceWorker.ready
         const {publicKey} = await api<{publicKey: string}>(`/api/notifications/${user.value.id}/push/key`)
         const existing = await registration.pushManager.getSubscription()
+        const previousDeviceId = existing ? await getDeviceId(existing) : null
 
         // Replace any existing subscription so a stale endpoint or rotated VAPID key is not reused.
         if (existing) {
@@ -91,6 +93,11 @@ export const usePushNotifications = () => {
         } catch (ex) {
             await subscription.unsubscribe().catch(() => {})
             throw ex
+        }
+
+        // Best-effort removal of the superseded server record when the push service issued a new endpoint.
+        if (previousDeviceId && previousDeviceId != (await getDeviceId(subscription))) {
+            await api(`/api/notifications/${user.value.id}/push/${previousDeviceId}`, {method: "DELETE"}).catch(() => {})
         }
 
         return subscription

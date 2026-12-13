@@ -154,7 +154,7 @@
         "crypto": {
             "algorithm": "aes-256-cbc",
             // List of property names that should be saved in encrypted format.
-            "fields": ["accessToken", "previousAccessToken", "refreshToken", "urlToken", "password", "cryptoKey", "privateKey", "p256dh", "authSecret"],
+            "fields": ["accessToken", "previousAccessToken", "refreshToken", "urlToken", "password", "cryptoKey", "privateKey", "p256dh", "authSecret", "endpoint"],
             // Encryption key and IV must be set on the settings.secret.json file, or via the
             // $STR_database_crypto_key and $STR_database_crypto_iv environment variables.
             "key": null,

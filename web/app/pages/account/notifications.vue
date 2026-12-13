@@ -17,34 +17,36 @@
                 <v-card-title class="bg-accent">Push Notifications</v-card-title>
                 <v-card-text class="pt-4">
                     <p class="mb-3">Receive instant alerts on this device whenever Strautomator creates a new notification (such as GearWear reminders, failed automations, or account alerts).</p>
-                    <v-alert v-if="iosNeedsInstall" class="mb-3 text-body-2" color="accent" density="compact" icon="mdi-cellphone-arrow-down">
-                        On iOS, install Strautomator to your Home Screen first (Share &rarr; Add to Home Screen), then open the installed app to enable push notifications.
-                    </v-alert>
-                    <v-alert v-else-if="!pushSupported" class="mb-3 text-body-2" color="accent" density="compact" icon="mdi-information-outline">
-                        Push notifications are not supported in this browser.
-                    </v-alert>
-                    <template v-else>
-                        <v-alert v-if="pushPermission == 'denied'" class="mb-3 text-body-2" color="warning" density="compact" variant="outlined" icon="mdi-bell-off-outline">
-                            Notifications are blocked for Strautomator. Allow them in your browser or system settings to enable alerts on this device.
+                    <template v-if="pushReady">
+                        <v-alert v-if="iosNeedsInstall" class="mb-3 text-body-2" color="accent" density="compact" icon="mdi-cellphone-arrow-down">
+                            On iOS, install Strautomator to your Home Screen first (Share &rarr; Add to Home Screen), then open the installed app to enable push notifications.
                         </v-alert>
-                        <div class="d-flex flex-column flex-sm-row ga-2 align-stretch align-sm-center">
-                            <template v-if="!pushSubscribed">
-                                <v-btn color="primary" title="Enable push notifications on this device" :loading="pushLoading" :disabled="pushPermission == 'denied'" @click="enablePush" rounded size="small">
-                                    <v-icon start>mdi-bell-ring</v-icon>
-                                    Enable on this device
-                                </v-btn>
-                            </template>
-                            <template v-else>
-                                <v-btn color="primary" title="Send a test notification to this device" :loading="pushTesting" :disabled="pushLoading" @click="testPush" variant="outlined" rounded size="small">
-                                    <v-icon start>mdi-bell-check</v-icon>
-                                    Send test notification
-                                </v-btn>
-                                <v-btn color="removal" title="Disable push notifications on this device" :loading="pushLoading" :disabled="pushTesting" @click="disablePush" variant="outlined" rounded size="small">
-                                    <v-icon start>mdi-bell-off</v-icon>
-                                    Disable on this device
-                                </v-btn>
-                            </template>
-                        </div>
+                        <v-alert v-else-if="!pushSupported" class="mb-3 text-body-2" color="accent" density="compact" icon="mdi-information-outline">
+                            Push notifications are not supported in this browser.
+                        </v-alert>
+                        <template v-else>
+                            <v-alert v-if="pushPermission == 'denied'" class="mb-3 text-body-2" color="warning" density="compact" variant="outlined" icon="mdi-bell-off-outline">
+                                Notifications are blocked for Strautomator. Allow them in your browser or system settings to enable alerts on this device.
+                            </v-alert>
+                            <div class="d-flex flex-column flex-sm-row ga-2 align-stretch align-sm-center">
+                                <template v-if="!pushSubscribed">
+                                    <v-btn color="primary" title="Enable push notifications on this device" :loading="pushLoading" :disabled="pushPermission == 'denied'" @click="enablePush" rounded size="small">
+                                        <v-icon start>mdi-bell-ring</v-icon>
+                                        Enable on this device
+                                    </v-btn>
+                                </template>
+                                <template v-else>
+                                    <v-btn color="primary" title="Send a test notification to this device" :loading="pushTesting" :disabled="pushLoading" @click="testPush" variant="outlined" rounded size="small">
+                                        <v-icon start>mdi-bell-check</v-icon>
+                                        Send test notification
+                                    </v-btn>
+                                    <v-btn color="removal" title="Disable push notifications on this device" :loading="pushLoading" :disabled="pushTesting" @click="disablePush" variant="outlined" rounded size="small">
+                                        <v-icon start>mdi-bell-off</v-icon>
+                                        Disable on this device
+                                    </v-btn>
+                                </template>
+                            </div>
+                        </template>
                     </template>
                 </v-card-text>
             </v-card>
@@ -104,6 +106,8 @@ const unreadNotifications = ref<NotificationItem[]>([])
 const readNotifications = ref<NotificationItem[]>([])
 let timerMarkAllRead: ReturnType<typeof setTimeout> = null
 
+// Push capability is only known on the client, so status and actions render after loadPushState() runs.
+const pushReady = ref(false)
 const pushSupported = ref(false)
 const iosNeedsInstall = ref(false)
 const pushPermission = ref<NotificationPermission>("default")
@@ -130,6 +134,7 @@ const showPushSnack = (message: string, color = "success") => {
 const loadPushState = async () => {
     pushSupported.value = isPushSupported()
     iosNeedsInstall.value = isIosDevice() && !isStandalonePwa() && !pushSupported.value
+    pushReady.value = true
 
     if (!pushSupported.value) return
 
@@ -158,7 +163,7 @@ const enablePush = async () => {
         showPushSnack("Push notifications enabled on this device.")
     } catch (ex: any) {
         if (isPushSupported()) pushPermission.value = Notification.permission
-        showPushSnack(ex?.message || "Could not enable push notifications.", "error")
+        showPushSnack(ex?.data?.message || ex?.message || "Could not enable push notifications.", "error")
     } finally {
         pushLoading.value = false
     }
@@ -175,7 +180,7 @@ const disablePush = async () => {
         pushSubscribed.value = false
         showPushSnack("Push notifications disabled on this device.")
     } catch (ex: any) {
-        showPushSnack(ex?.message || "Could not disable push notifications.", "error")
+        showPushSnack(ex?.data?.message || ex?.message || "Could not disable push notifications.", "error")
     } finally {
         pushLoading.value = false
     }
@@ -190,7 +195,7 @@ const testPush = async () => {
         await push.sendTest()
         showPushSnack("Test notification sent!")
     } catch (ex: any) {
-        showPushSnack(ex?.message || "Could not send test notification.", "error")
+        showPushSnack(ex?.data?.message || ex?.message || "Could not send test notification.", "error")
     } finally {
         pushTesting.value = false
     }
