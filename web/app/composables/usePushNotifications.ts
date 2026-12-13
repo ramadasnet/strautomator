@@ -126,22 +126,34 @@ export const usePushNotifications = () => {
     }
 
     /**
-     * Unsubscribe this device from push notifications on both the browser and the server.
+     * Unsubscribe this device from push notifications on both the server and the browser.
+     * By default the server record is deleted first and failures are thrown, keeping the browser
+     * subscription so the user can retry. With bestEffort (logout), both run in parallel and errors are ignored.
+     * @param options Optional abort signal and best-effort mode.
      */
-    const disable = async (): Promise<void> => {
+    const disable = async (options?: {signal?: AbortSignal; bestEffort?: boolean}): Promise<void> => {
         const subscription = await getCurrentSubscription()
         if (!subscription) return
 
         const deviceId = await getDeviceId(subscription)
-        await subscription.unsubscribe().catch(() => {})
-
-        if (user.value?.id) {
-            await api(`/api/notifications/${user.value.id}/push/${deviceId}`, {method: "DELETE"}).catch(() => {})
+        const deleteOnServer = async () => {
+            if (user.value?.id) {
+                await api(`/api/notifications/${user.value.id}/push/${deviceId}`, {method: "DELETE", signal: options?.signal})
+            }
         }
+
+        if (options?.bestEffort) {
+            await Promise.allSettled([deleteOnServer(), subscription.unsubscribe()])
+            return
+        }
+
+        await deleteOnServer()
+        await subscription.unsubscribe().catch(() => {})
     }
 
     /**
-     * Send a test push notification to this device. Automatically renews and retries once if expired (410).
+     * Send a test push notification to this device. Automatically renews and retries once if the
+     * server reports the subscription as gone (410), either expired or already removed.
      */
     const sendTest = async (): Promise<void> => {
         const subscription = await getCurrentSubscription()

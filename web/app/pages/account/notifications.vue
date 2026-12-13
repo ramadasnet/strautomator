@@ -113,6 +113,7 @@ const pushTesting = ref(false)
 const pushSnackVisible = ref(false)
 const pushSnackMessage = ref("")
 const pushSnackColor = ref("success")
+let pushStateChanges = 0
 
 /**
  * Show feedback snackbar for push notification actions.
@@ -133,10 +134,14 @@ const loadPushState = async () => {
     if (!pushSupported.value) return
 
     pushPermission.value = Notification.permission
+
+    // Ignore the result if the user enabled or disabled push while this lookup was pending.
+    const changes = pushStateChanges
     try {
-        pushSubscribed.value = await push.load()
+        const subscribed = await push.load()
+        if (changes == pushStateChanges) pushSubscribed.value = subscribed
     } catch (ex) {
-        pushSubscribed.value = false
+        if (changes == pushStateChanges) pushSubscribed.value = false
     }
 }
 
@@ -144,6 +149,7 @@ const loadPushState = async () => {
  * Enable Web Push notifications on this device.
  */
 const enablePush = async () => {
+    pushStateChanges++
     pushLoading.value = true
     try {
         await push.enable()
@@ -162,6 +168,7 @@ const enablePush = async () => {
  * Disable Web Push notifications on this device.
  */
 const disablePush = async () => {
+    pushStateChanges++
     pushLoading.value = true
     try {
         await push.disable()

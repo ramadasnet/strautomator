@@ -6,6 +6,8 @@ import database from "../database"
 import logger from "anyhow"
 import * as logHelper from "../loghelper"
 import crypto from "crypto"
+import dns from "dns/promises"
+import https from "https"
 import net from "net"
 const settings = require("setmeup").settings
 
@@ -46,6 +48,80 @@ const badRequestError = (message: string): Error => {
 }
 
 /**
+ * Create an error with the specified HTTP status code.
+ * @param message Error message.
+ * @param statusCode HTTP status code.
+ */
+const statusError = (message: string, statusCode: number): Error => {
+    const err: any = new Error(message)
+    err.statusCode = statusCode
+    return err
+}
+
+/**
+ * Reject the request upfront when database writes are disabled, as the writes would be skipped silently.
+ */
+const assertWritable = (): void => {
+    if (settings.database.writeDisabled) {
+        throw statusError("Database writes are disabled", 503)
+    }
+}
+
+// Private, loopback, link-local and reserved ranges that push endpoints can't target (same as recipe webhooks).
+// IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) are checked against the IPv4 rules by the block list.
+const privateAddresses = new net.BlockList()
+for (const [address, prefix] of [
+    ["0.0.0.0", 8],
+    ["10.0.0.0", 8],
+    ["100.64.0.0", 10],
+    ["127.0.0.0", 8],
+    ["169.254.0.0", 16],
+    ["172.16.0.0", 12],
+    ["192.168.0.0", 16],
+    ["198.18.0.0", 15],
+    ["224.0.0.0", 3]
+] as [string, number][]) {
+    privateAddresses.addSubnet(address, prefix, "ipv4")
+}
+for (const [address, prefix] of [
+    ["::", 127],
+    ["64:ff9b::", 96],
+    ["fc00::", 7],
+    ["fe80::", 10],
+    ["ff00::", 8]
+] as [string, number][]) {
+    privateAddresses.addSubnet(address, prefix, "ipv6")
+}
+const isPrivateAddress = (address: string): boolean => privateAddresses.check(address, net.isIPv6(address) ? "ipv6" : "ipv4")
+const blockedHosts = ["localhost", "metadata", "metadata.google", "metadata.google.internal"]
+
+/**
+ * DNS lookup for outbound push requests that rejects hostnames resolving to private addresses.
+ * Runs on every new connection, so DNS rebinding after the endpoint was saved is blocked as well.
+ */
+const publicLookup = (hostname: string, options: any, callback: (err: Error, address: any, family?: number) => void): void => {
+    dns.lookup(hostname, {all: true})
+        .then((addresses) => {
+            if (addresses.length == 0 || addresses.some((a) => isPrivateAddress(a.address))) {
+                throw badRequestError("Invalid push endpoint host")
+            }
+            const family = options?.family == 4 || options?.family == 6 ? options.family : 0
+            const matching = family ? addresses.filter((a) => a.family == family) : addresses
+            if (matching.length == 0) {
+                const err: any = new Error(`No IPv${family} address found for ${hostname}`)
+                err.code = "ENOTFOUND"
+                throw err
+            }
+            if (options?.all) {
+                callback(null, matching)
+            } else {
+                callback(null, matching[0].address, matching[0].family)
+            }
+        })
+        .catch((err) => callback(err, null))
+}
+
+/**
  * Validate that a push endpoint is a public HTTPS URL.
  * @param endpoint Push service endpoint URL.
  */
@@ -61,25 +137,50 @@ export const validatePushEndpoint = (endpoint: string): URL => {
         throw badRequestError("Push endpoint must use HTTPS")
     }
 
-    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "")
-    if (!host || host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    // Strip IPv6 brackets and the trailing dot of fully qualified domains.
+    const host = parsed.hostname
+        .toLowerCase()
+        .replace(/^\[|\]$/g, "")
+        .replace(/\.$/, "")
+    if (!host || blockedHosts.includes(host) || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+        throw badRequestError("Invalid push endpoint host")
+    }
+    if (net.isIP(host) > 0 && isPrivateAddress(host)) {
         throw badRequestError("Invalid push endpoint host")
     }
 
-    const ipVersion = net.isIP(host)
-    if (ipVersion == 4) {
-        const parts = host.split(".").map(Number)
-        const isPrivate = parts[0] == 10 || parts[0] == 127 || parts[0] == 0 || (parts[0] == 169 && parts[1] == 254) || (parts[0] == 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] == 192 && parts[1] == 168)
-        if (isPrivate) {
-            throw badRequestError("Invalid push endpoint host")
-        }
-    } else if (ipVersion == 6) {
-        if (host == "::1" || host == "::" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) {
-            throw badRequestError("Invalid push endpoint host")
-        }
-    }
-
     return parsed
+}
+
+/**
+ * POST the encrypted payload to a push endpoint and return the HTTP status. Redirects are not followed,
+ * and the destination is validated again here, with resolved addresses checked at connect time.
+ * @param endpoint Push service endpoint URL.
+ * @param headers Request headers.
+ * @param body Encrypted request body.
+ * @param timeout Request timeout in milliseconds.
+ */
+const postToEndpoint = (endpoint: string, headers: Record<string, string>, body: Buffer, timeout: number): Promise<number> => {
+    const target = validatePushEndpoint(endpoint)
+
+    return new Promise<number>((resolve, reject) => {
+        const req = https.request(
+            target,
+            {
+                method: "POST",
+                headers: {...headers, "Content-Length": String(body.length)},
+                lookup: publicLookup as any,
+                signal: AbortSignal.timeout(timeout)
+            },
+            (res) => {
+                res.on("error", () => {})
+                res.resume()
+                resolve(res.statusCode)
+            }
+        )
+        req.on("error", reject)
+        req.end(body)
+    })
 }
 
 /**
@@ -277,11 +378,12 @@ export class PushNotifications {
             throw badRequestError("Invalid auth secret")
         }
 
+        // Fail before any write is attempted, as skipped writes would log the plaintext subscription keys.
+        assertWritable()
+
         const deviceId = getDeviceId(endpoint)
         const id = `${user.id}-${deviceId}`
         const now = new Date()
-
-        const existing: PushSubscriptionData = await database.get(COLLECTION, id)
         const data: PushSubscriptionData = {
             id: id,
             userId: user.id,
@@ -290,29 +392,51 @@ export class PushNotifications {
             p256dh: keys.p256dh,
             authSecret: keys.auth,
             userAgent: userAgent ? userAgent.slice(0, 200) : undefined,
-            dateCreated: existing?.dateCreated || now,
+            dateCreated: now,
             dateUpdated: now
         }
 
-        await database.set(COLLECTION, data, id)
-
-        // Cap stored subscriptions per user by pruning the oldest ones if needed.
-        const maxSubs = settings.notifications?.push?.maxSubscriptionsPerUser || 10
-        if (!existing && maxSubs > 0) {
-            const allSubs = await this.getSubscriptions(user)
-            if (allSubs.length > maxSubs) {
-                allSubs.sort((a, b) => new Date(a.dateUpdated || a.dateCreated).getTime() - new Date(b.dateUpdated || b.dateCreated).getTime())
-                const toRemove = allSubs.slice(0, allSubs.length - maxSubs)
-                for (const stale of toRemove) {
-                    if (stale.id != id) {
-                        await database.delete(COLLECTION, stale.id)
-                    }
-                }
+        // Write only if the user still exists, so an in-flight request can't recreate a subscription after account deletion.
+        await database.runTransaction(async (txn) => {
+            const owner = await txn.get("users", user.id)
+            if (!owner) {
+                throw statusError("User not found", 404)
             }
-        }
+            const existing: PushSubscriptionData = await txn.get(COLLECTION, id)
+            if (existing?.dateCreated) {
+                data.dateCreated = existing.dateCreated
+            }
+            txn.merge(COLLECTION, data)
+        })
+
+        await this.pruneSubscriptions(user, id)
 
         logger.info("Notifications.push.saveSubscription", logHelper.user(user), `Device ${deviceId}`)
         return data
+    }
+
+    /**
+     * Cap stored subscriptions per user, keeping the specified subscription plus the most recently updated others.
+     * Runs on every save (not only new devices) so an interrupted prune is resumed by the next save, and
+     * concurrent saves converge, as each one keeps itself and only deletes the oldest of the others.
+     * @param user The user owning the subscriptions.
+     * @param keepId ID of the subscription that was just saved.
+     */
+    private pruneSubscriptions = async (user: UserData, keepId: string): Promise<void> => {
+        const maxSubs = settings.notifications?.push?.maxSubscriptionsPerUser || 10
+        if (maxSubs <= 0) return
+
+        const allSubs = await this.getSubscriptions(user)
+        const others = allSubs.filter((s) => s.id != keepId)
+        if (others.length < maxSubs) return
+
+        const timestamp = (s: PushSubscriptionData) => new Date(s.dateUpdated || s.dateCreated).getTime() || 0
+        others.sort((a, b) => timestamp(b) - timestamp(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+
+        for (const stale of others.slice(maxSubs - 1)) {
+            await database.delete(COLLECTION, stale.id)
+            logger.info("Notifications.push.pruneSubscriptions", logHelper.user(user), `Device ${stale.deviceId}`, "Removed over the device limit")
+        }
     }
 
     /**
@@ -324,6 +448,7 @@ export class PushNotifications {
         if (!deviceId || !DEVICE_ID_REGEX.test(deviceId)) {
             return false
         }
+        assertWritable()
         const id = `${user.id}-${deviceId}`
         const deleted = await database.delete(COLLECTION, id)
         if (deleted > 0) {
@@ -369,22 +494,34 @@ export class PushNotifications {
         const timeout = settings.notifications?.push?.timeout || 10000
         const ttl = settings.notifications?.push?.ttl ?? 86400
 
-        const res = await fetch(sub.endpoint, {
-            method: "POST",
-            headers: {
-                Authorization: vapidAuthorization(sub.endpoint, keys, this.getVapidSubject()),
-                "Content-Encoding": "aes128gcm",
-                "Content-Type": "application/octet-stream",
-                TTL: String(ttl),
-                Urgency: "normal"
-            },
-            body: new Uint8Array(encrypted),
-            redirect: "error",
-            signal: AbortSignal.timeout(timeout)
-        })
+        const headers = {
+            Authorization: vapidAuthorization(sub.endpoint, keys, this.getVapidSubject()),
+            "Content-Encoding": "aes128gcm",
+            "Content-Type": "application/octet-stream",
+            TTL: String(ttl),
+            Urgency: "normal"
+        }
 
-        await res.body?.cancel().catch(() => {})
-        return res.status
+        return await postToEndpoint(sub.endpoint, headers, encrypted, timeout)
+    }
+
+    /**
+     * Remove a subscription that the push service reported as expired. Returns true if it was removed.
+     * @param user The user owning the subscription.
+     * @param sub The expired subscription.
+     * @param source Logging source.
+     */
+    private removeExpired = async (user: UserData, sub: PushSubscriptionData, source: string): Promise<boolean> => {
+        try {
+            const deleted = await database.delete(COLLECTION, sub.id)
+            if (deleted > 0) {
+                logger.info(source, logHelper.user(user), `Device ${sub.deviceId}`, "Subscription expired, removed")
+                return true
+            }
+        } catch (ex) {
+            logger.warn(source, logHelper.user(user), `Device ${sub.deviceId}`, "Subscription expired, failed to remove", ex)
+        }
+        return false
     }
 
     /**
@@ -403,8 +540,7 @@ export class PushNotifications {
                     try {
                         const status = await this.sendToSubscription(sub, payload)
                         if (status == 404 || status == 410) {
-                            await database.delete(COLLECTION, sub.id)
-                            logger.info("Notifications.push.sendToUser", logHelper.user(user), `Device ${sub.deviceId}`, "Subscription expired, removed")
+                            await this.removeExpired(user, sub, "Notifications.push.sendToUser")
                             return false
                         }
                         if (status >= 300) {
@@ -428,16 +564,15 @@ export class PushNotifications {
 
     /**
      * Send a test push notification to a specific device subscription.
-     * Throws an error with statusCode 404 or 410 if the subscription is missing or expired.
+     * Throws an error with statusCode 410 if the subscription is missing (for instance, already removed as
+     * expired by a background delivery or pruned over the device limit) or expired, so the browser renews it.
      * @param user The user owning the subscription.
      * @param deviceId Deterministic device ID.
      */
     sendTest = async (user: UserData, deviceId: string): Promise<void> => {
         const sub = await this.getSubscription(user, deviceId)
         if (!sub) {
-            const err: any = new Error("Push subscription not found")
-            err.statusCode = 404
-            throw err
+            throw statusError("Push subscription not found", 410)
         }
 
         const status = await this.sendToSubscription(sub, {
@@ -448,11 +583,8 @@ export class PushNotifications {
         })
 
         if (status == 404 || status == 410) {
-            await database.delete(COLLECTION, sub.id)
-            logger.info("Notifications.push.sendTest", logHelper.user(user), `Device ${deviceId}`, "Subscription expired, removed")
-            const err: any = new Error("Push subscription expired")
-            err.statusCode = 410
-            throw err
+            await this.removeExpired(user, sub, "Notifications.push.sendTest")
+            throw statusError("Push subscription expired", 410)
         }
 
         if (status >= 300) {

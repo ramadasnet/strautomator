@@ -16,6 +16,8 @@ export default defineEventHandler(async (event) => {
         const saved = await notifications.push.saveSubscription(user, body?.endpoint, body?.keys, userAgent)
         return renderJson(event, {deviceId: saved.deviceId, subscribed: true})
     } catch (ex) {
+        // The body holds the plaintext subscription endpoint and keys, so keep it out of renderError() logs.
+        event.context.requestBody = undefined
         return renderError(event, ex)
     }
 })

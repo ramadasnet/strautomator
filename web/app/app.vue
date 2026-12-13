@@ -14,6 +14,8 @@ useHead({
 
 const onServiceWorkerMessage = (event: MessageEvent) => {
     if (event.data?.type == "navigate" && typeof event.data.path == "string") {
+        // Acknowledge, so the service worker doesn't fall back to opening a new window.
+        event.ports?.[0]?.postMessage({type: "navigated"})
         navigateTo(event.data.path)
     }
 }
