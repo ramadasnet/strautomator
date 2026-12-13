@@ -409,31 +409,29 @@ export class PushNotifications {
             txn.merge(COLLECTION, data)
         })
 
-        await this.pruneSubscriptions(user, id)
+        await this.pruneSubscriptions(user)
 
         logger.info("Notifications.push.saveSubscription", logHelper.user(user), `Device ${deviceId}`)
         return data
     }
 
     /**
-     * Cap stored subscriptions per user, keeping the specified subscription plus the most recently updated others.
-     * Runs on every save (not only new devices) so an interrupted prune is resumed by the next save, and
-     * concurrent saves converge, as each one keeps itself and only deletes the oldest of the others.
+     * Cap stored subscriptions per user, keeping the most recently updated ones.
+     * Sorting all subscriptions in a deterministic order ensures concurrent saves
+     * agree on which records to evict instead of deleting each other.
      * @param user The user owning the subscriptions.
-     * @param keepId ID of the subscription that was just saved.
      */
-    private pruneSubscriptions = async (user: UserData, keepId: string): Promise<void> => {
+    private pruneSubscriptions = async (user: UserData): Promise<void> => {
         const maxSubs = settings.notifications?.push?.maxSubscriptionsPerUser || 10
         if (maxSubs <= 0) return
 
         const allSubs = await this.getSubscriptions(user)
-        const others = allSubs.filter((s) => s.id != keepId)
-        if (others.length < maxSubs) return
+        if (allSubs.length <= maxSubs) return
 
         const timestamp = (s: PushSubscriptionData) => new Date(s.dateUpdated || s.dateCreated).getTime() || 0
-        others.sort((a, b) => timestamp(b) - timestamp(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        allSubs.sort((a, b) => timestamp(b) - timestamp(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 
-        for (const stale of others.slice(maxSubs - 1)) {
+        for (const stale of allSubs.slice(maxSubs)) {
             await database.delete(COLLECTION, stale.id)
             logger.info("Notifications.push.pruneSubscriptions", logHelper.user(user), `Device ${stale.deviceId}`, "Removed over the device limit")
         }
