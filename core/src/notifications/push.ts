@@ -367,7 +367,7 @@ export class PushNotifications {
         })
         const encrypted = encryptPushPayload(body, {p256dh: sub.p256dh, auth: sub.authSecret})
         const timeout = settings.notifications?.push?.timeout || 10000
-        const ttl = settings.notifications?.push?.ttl || 86400
+        const ttl = settings.notifications?.push?.ttl ?? 86400
 
         const res = await fetch(sub.endpoint, {
             method: "POST",
