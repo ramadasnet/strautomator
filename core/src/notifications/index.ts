@@ -60,11 +60,11 @@ export class Notifications {
             if (counter > 0) {
                 logger.info("Notifications.onUserDelete", logHelper.user(user), `Deleted ${counter} notifications`)
             }
-
-            await this.push.deleteUserSubscriptions(user)
         } catch (ex) {
             logger.error("Notifications.onUserDelete", logHelper.user(user), ex)
         }
+
+        await this.push.deleteUserSubscriptions(user)
     }
 
     // USER MESSAGES
