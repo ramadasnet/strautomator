@@ -13,10 +13,11 @@ useHead({
 })
 
 const onServiceWorkerMessage = (event: MessageEvent) => {
-    if (event.data?.type == "navigate" && typeof event.data.path == "string") {
+    if (event.data?.type == "navigate" && typeof event.data.path == "string" && event.data.path.startsWith("/") && !event.data.path.startsWith("//")) {
         // Acknowledge, so the service worker doesn't fall back to opening a new window.
         event.ports?.[0]?.postMessage({type: "navigated"})
-        navigateTo(event.data.path)
+        // Full navigation ensures server routes (e.g. /auth/login) and query-driven pages (e.g. /gear/edit?id=...) load cleanly.
+        window.location.assign(event.data.path)
     }
 }
 
