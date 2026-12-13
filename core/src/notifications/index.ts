@@ -209,7 +209,8 @@ export class Notifications {
             if (notification["gearwearId"]) logDetails.push(`GearWear ID ${notification["gearwearId"]}`)
 
             // Save to database and log.
-            await database.set("notifications", notification, notification.id)
+            const written = await database.set("notifications", notification, notification.id)
+            if (!written) return
             logger.info("Notifications.createNotification", logHelper.user(user), `Message ID ${notification.id}`, notification.title, logDetails.join(", "))
 
             // Deliver via Web Push to any subscribed devices (never throws).
