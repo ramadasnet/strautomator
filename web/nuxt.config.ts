@@ -58,9 +58,20 @@ export default defineNuxtConfig({
         head: {
             titleTemplate: "Strautomator - %s",
             title: "Strautomator",
-            meta: [{charset: "utf-8"}, {name: "viewport", content: "width=device-width, initial-scale=1"}, {name: "description", content: "Turbocharge your Strava activities with automated rules! Strautomator is like IFTTT, but for Strava"}],
+            meta: [
+                {charset: "utf-8"},
+                {name: "viewport", content: "width=device-width, initial-scale=1"},
+                {name: "description", content: "Turbocharge your Strava activities with automated rules! Strautomator is like IFTTT, but for Strava"},
+                {name: "theme-color", content: "#1e1e1e"},
+                {name: "mobile-web-app-capable", content: "yes"},
+                {name: "apple-mobile-web-app-capable", content: "yes"},
+                {name: "apple-mobile-web-app-status-bar-style", content: "black-translucent"},
+                {name: "apple-mobile-web-app-title", content: "Strautomator"}
+            ],
             link: [
                 {rel: "icon", type: "image/x-icon", href: "/favicon.png"},
+                {rel: "manifest", href: "/manifest.webmanifest"},
+                {rel: "apple-touch-icon", href: "/apple-touch-icon.png"},
                 {rel: "preconnect", href: "https://fonts.googleapis.com"},
                 {rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: ""},
                 {rel: "stylesheet", href: "https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900&display=swap"}

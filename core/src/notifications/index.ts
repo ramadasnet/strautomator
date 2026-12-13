@@ -1,6 +1,7 @@
 // Strautomator Core: Notifications
 
 import {BaseNotification, AuthNotification, FailedRecipeNotification, GearWearNotification} from "./types"
+import push from "./push"
 import {UserData} from "../users/types"
 import database from "../database"
 import eventManager from "../eventmanager"
@@ -23,6 +24,11 @@ export class Notifications {
     static get Instance() {
         return this._instance || (this._instance = new this())
     }
+
+    /**
+     * Web Push notifications helper.
+     */
+    push = push
 
     // INIT
     // --------------------------------------------------------------------------
@@ -57,6 +63,8 @@ export class Notifications {
         } catch (ex) {
             logger.error("Notifications.onUserDelete", logHelper.user(user), ex)
         }
+
+        await this.push.deleteUserSubscriptions(user)
     }
 
     // USER MESSAGES
@@ -201,8 +209,17 @@ export class Notifications {
             if (notification["gearwearId"]) logDetails.push(`GearWear ID ${notification["gearwearId"]}`)
 
             // Save to database and log.
-            await database.set("notifications", notification, notification.id)
+            const written = await database.set("notifications", notification, notification.id)
+            if (!written) return
             logger.info("Notifications.createNotification", logHelper.user(user), `Message ID ${notification.id}`, notification.title, logDetails.join(", "))
+
+            // Deliver via Web Push to any subscribed devices (never throws).
+            await this.push.sendToUser(user, {
+                title: notification.title,
+                body: notification.body,
+                url: notification.href || "/account/notifications",
+                tag: notification.id
+            })
         } catch (ex) {
             logger.error("Notifications.createNotification", logHelper.user(user), notification.title, ex)
         }
