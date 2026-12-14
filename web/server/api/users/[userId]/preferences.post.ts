@@ -138,6 +138,16 @@ export default defineEventHandler(async (event) => {
             setOrDelete("aiProvider", "")
         }
 
+        // Home location is not allowed in privacy mode, delete it if set.
+        const privacyMode = _.isNil(body.privacyMode) ? user.preferences.privacyMode : body.privacyMode
+        if (privacyMode) {
+            if (user.preferences.homeLocation) {
+                preferences.homeLocation = FieldValue.delete() as any
+            } else {
+                delete preferences.homeLocation
+            }
+        }
+
         const data: Partial<UserData> = {
             id: user.id,
             displayName: user.displayName,

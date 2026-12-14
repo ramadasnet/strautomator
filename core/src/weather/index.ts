@@ -99,7 +99,8 @@ export class Weather {
             return {start: activity.locationStart, mid: activity.locationMid || activity.locationStart, end: activity.locationEnd}
         }
 
-        const home = user?.preferences?.homeLocation?.coordinates
+        // Home location is ignored in privacy mode.
+        const home = user?.preferences?.privacyMode ? null : user?.preferences?.homeLocation?.coordinates
         if (!Array.isArray(home) || home.length != 2 || !Number.isFinite(home[0]) || !Number.isFinite(home[1]) || home[0] < -90 || home[0] > 90 || home[1] < -180 || home[1] > 180) {
             return null
         }
