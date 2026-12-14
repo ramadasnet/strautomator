@@ -595,13 +595,18 @@ export const checkMusic = async (user: UserData, activity: StravaActivity, condi
         return op == RecipeOperator.NotEqual || op == RecipeOperator.NotLike
     }
 
-    // Fetch recent played tracks from Spotify.
+    // Fetch recent played tracks from Spotify and / or Last.fm.
+    // Providers return null on failure; a failed lookup fails the condition.
     const tracks = []
     if (user.spotify && !condition.property.startsWith("lastfm")) {
-        tracks.push(...(await spotify.getActivityTracks(user, activity)))
+        const spotifyTracks = await spotify.getActivityTracks(user, activity)
+        if (!spotifyTracks) return false
+        tracks.push(...spotifyTracks)
     }
     if (user.lastfm && !condition.property.startsWith("spotify")) {
-        tracks.push(...(await lastfm.getActivityTracks(user, activity)))
+        const lastfmTracks = await lastfm.getActivityTracks(user, activity)
+        if (!lastfmTracks) return false
+        tracks.push(...lastfmTracks)
     }
     const trackTitles = tracks.map((t) => t.title.toLowerCase())
     const value = condition.value.toString().toLowerCase() || ""
