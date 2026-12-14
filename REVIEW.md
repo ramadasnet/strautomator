@@ -4,13 +4,13 @@ Review the changes in this pull request (PR) for correctness, security, and perf
 
 ## Scope
 
-- **Focus on the code, not on the tests!** Do NOT review unit tests, test fixtures, or test helpers. Only report a test issue if it hides a real P0 / P1 bug in the code under test.
-- Do NOT review version bumps, lockfiles, generated files, README updates, or renamed files, unless they break the build or introduce a security risk.
-- Only review the changes in this PR. Do NOT report existing issues in unchanged code, unless the PR makes them redundant or incorrect.
+- Focus on the code, not the tests. Skip unit tests, test fixtures and test helpers, unless a test issue hides a real P0 / P1 bug in the code under test.
+- Do not review version bumps, lockfiles, generated files, README updates, or pure file renames (without logic changes), unless they break the build or introduce a security risk.
+- Only review the changes in this PR. Do not report existing issues in unchanged code, unless the PR makes them reachable, makes them worse, or depends on the broken code.
 
 ## No Nitpicking
 
-Every comment must point to a real problem with a real impact. Do NOT comment on:
+Every comment must point to a real problem with a real impact. Do not comment on:
 
 - Code style, formatting, or import order. Prettier and linters handle that.
 - Naming preferences, unless the name is actively misleading.
@@ -19,7 +19,7 @@ Every comment must point to a real problem with a real impact. Do NOT comment on
 - Small refactors, "DRY" improvements, or abstractions for code that works and is readable.
 - Hypothetical future requirements.
 
-**Edge cases come last, if at all!** If a codepath has less than 1% chance of being hit, and it cannot cause a P0 / P1 event, do not report it. If you are unsure whether a comment is a nitpick, it is a nitpick. A review with zero comments is a valid review.
+Edge cases come last, if at all: if a code path has under 5% chance of being hit and can't cause a P0 / P1 event, don't report it. If you are unsure whether a comment is a nitpick, it is a nitpick. A review with zero comments is a valid review.
 
 ## Review Checklist
 
@@ -58,7 +58,7 @@ Every comment must point to a real problem with a real impact. Do NOT comment on
 - **Read the full file, not only the diff.** A bug might not be a bug if the input can only come from a trusted dependency or an earlier validation step.
 - **Check before you claim.** Search the codebase before you say "this project uses pattern X" or "this function is never called". Quote the evidence.
 - **Check the dependencies.** If the diff adds imports, confirm the package exists in `package.json` (or equivalent).
-- If you cannot verify a finding, mark it as a question. Do NOT state it as a fact.
+- If you cannot verify a finding, mark it as a question. Do not state it as a fact.
 
 ## Severity Levels
 
