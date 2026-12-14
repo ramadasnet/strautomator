@@ -1023,6 +1023,12 @@ export class Users {
         try {
             const logs = []
             const logValue = (value: any) => (value == FieldValue.delete() ? "deleted" : _.isPlainObject(value) ? "updated" : value)
+            const logPreference = (key: string, value: any) => {
+                if (key == "homeLocation" && value != FieldValue.delete() && value?.coordinates) {
+                    return `${value.name} (${value.coordinates.join(", ")})`
+                }
+                return logValue(value)
+            }
 
             if (!replace) {
                 if (user.profile) {
@@ -1070,7 +1076,7 @@ export class Users {
                     logs.push(`Subscription: ${logValue(user.subscriptionId)}`)
                 }
                 if (user.preferences) {
-                    const prefs = Object.keys(user.preferences).map((k) => `${k}=${logValue(user.preferences[k])}`)
+                    const prefs = Object.keys(user.preferences).map((k) => `${k}=${logPreference(k, user.preferences[k])}`)
                     if (prefs.length > 0) {
                         logs.push(prefs.join(" | "))
                     } else if (!replace) {
