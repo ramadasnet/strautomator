@@ -174,6 +174,7 @@ declare global {
     interface Window {
         Paddle?: any
         paddleHasLoaded?: boolean
+        paddleIsNewCheckout?: boolean
     }
 }
 
@@ -328,6 +329,8 @@ const paddleCheckout = async (action?: string, transactionId?: string) => {
         }
 
         // Payment-details updates for an existing subscription are not new Pro checkouts.
+        // Kept on window because paddleCallback is registered only once per page load.
+        window.paddleIsNewCheckout = isNewCheckout
         if (isNewCheckout) {
             trackEvent("pro-checkout-opened", {plan: action == "lifetime" ? "lifetime" : "yearly"})
         }
@@ -347,7 +350,10 @@ const paddleCallback = async (ev: any) => {
             await api(`/api/paddle/${user.value.id}/customer`, {method: "POST", body: {id: ev.data.customer.id, email: ev.data.customer.email, transactionId: ev.data.transaction_id}})
             store.setUserData({paddleId: ev.data.customer.id})
         } else if (ev.name == "checkout.completed") {
-            trackEvent("pro-checkout-completed")
+            if (window.paddleIsNewCheckout) {
+                trackEvent("pro-checkout-completed")
+            }
+            window.paddleIsNewCheckout = false
             store.setUserData({paddleTransactionId: null})
         }
     } catch (ex) {
