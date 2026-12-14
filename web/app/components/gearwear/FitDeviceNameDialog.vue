@@ -89,12 +89,13 @@ const hideDialog = () => {
  */
 const saveDeviceName = async () => {
     try {
+        const deviceName = deviceNameModel.value
         saving.value = true
-        const deviceNames = await api(`/api/users/${user.value.id}/fit-device-names`, {method: "POST", body: {[props.deviceId]: deviceNameModel.value}})
+        const deviceNames = await api(`/api/users/${user.value.id}/fit-device-names`, {method: "POST", body: {[props.deviceId]: deviceName}})
         saving.value = false
 
         store.setUserData({fitDeviceNames: deviceNames})
-        trackEvent("gearwear-device-named", {cleared: !deviceNameModel.value || deviceNameModel.value.trim().length < 1})
+        trackEvent("gearwear-device-named", {cleared: !deviceName || deviceName.trim().length < 1})
 
         deviceSaved.value = true
         hideDialog()
