@@ -57,6 +57,7 @@ export const useWebError = () => {
                 message = message + "."
             }
 
+            trackError(method, message, {status, title})
             store.setError({title: title, message: message, method: method})
         } catch (innerEx) {
             console.error("webError", method, ex, innerEx)
