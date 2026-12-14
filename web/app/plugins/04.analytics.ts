@@ -31,6 +31,11 @@ export default defineNuxtPlugin((nuxtApp) => {
         nuxtApp.hook("app:error", (err) => {
             const status = (err as any)?.status || (err as any)?.statusCode
             trackError("nuxt", err, {status})
+            setClientFatalErrorReported(true)
+        })
+
+        nuxtApp.hook("app:error:cleared", () => {
+            setClientFatalErrorReported(false)
         })
 
         window.addEventListener("error", (event) => {

@@ -25,6 +25,7 @@ const pendingEvents: QueuedEvent[] = []
 const recentErrors = new Map<string, number>()
 let loadListenerAttached = false
 let errorEventCount = 0
+let clientFatalErrorReported = false
 
 /**
  * Drop null/undefined properties so Umami receives clean event payloads.
@@ -159,6 +160,19 @@ export const trackError = (source: string, error: unknown, extra?: AnalyticsEven
         ...extra
     })
 }
+
+/**
+ * Flag that the current fatal error was already reported by the client-side app:error hook,
+ * so the error page doesn't report it a second time. Reset when the error is cleared.
+ */
+export const setClientFatalErrorReported = (reported: boolean): void => {
+    clientFatalErrorReported = reported
+}
+
+/**
+ * Whether the current fatal error was already reported on the client (false for SSR-rendered error pages).
+ */
+export const wasClientFatalErrorReported = (): boolean => clientFatalErrorReported
 
 /**
  * Umami analytics helper composable.
