@@ -1,6 +1,6 @@
 {
     "name": "strautomator-web",
-    "version": "26.504.1533",
+    "version": "26.511.954",
     "description": "Strautomator.com website.",
     "author": "Igor Ramadas",
     "license": "AGPL-3.0-only",
@@ -42,15 +42,15 @@
         "vanilla-jsoneditor": "^3.13.1",
         "vue": "^3.5.47",
         "vue-draggable-plus": "^0.6.1",
-        "vue-router": "^5.6.1",
+        "vue-router": "^5.7.1",
         "vuetify": "^4.4.0",
-        "vuetify-nuxt-module": "^1.0.0-rc.7"
+        "vuetify-nuxt-module": "^1.0.0-rc.9"
     },
     "devDependencies": {
         "@types/lodash": "^4.17.28",
         "@types/node": "^26.6.12",
         "sass-embedded": "^1.109.0",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "typescript": "^7.0.2"
     },
     "peerDependencies": {

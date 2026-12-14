@@ -1,6 +1,6 @@
 {
     "name": "strautomator-core",
-    "version": "26.504.1521",
+    "version": "26.511.954",
     "description": "Strautomator.com core engine",
     "author": "Igor Ramadas",
     "main": "lib/index.js",
@@ -30,12 +30,12 @@
         "bitecache": "^2.0.0",
         "bottleneck": "^2.19.5",
         "dayjs": "^1.11.23",
-        "flatbush": "^4.9.0",
+        "flatbush": "^4.10.0",
         "ical-generator": "11.1.4",
         "jaul": "^2.0.0",
         "jszip": "^3.10.2",
         "lodash": "^4.18.1",
-        "nodemailer": "^10.6.6",
+        "nodemailer": "^10.6.7",
         "setmeup": "^2.1.1",
         "typescript": "^7.0.2"
     },
