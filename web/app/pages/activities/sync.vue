@@ -136,7 +136,9 @@ const syncActivity = async () => {
         processedActivity.value = null
 
         processedActivity.value = await api(`/api/strava/${user.value.id}/process-activity/${id}`)
-        trackEvent("activity-processed", {triggered: Object.keys(processedActivity.value?.recipes || {}).length})
+        if (processedActivity.value && processedActivity.value.processed !== false) {
+            trackEvent("activity-processed", {triggered: Object.keys(processedActivity.value.recipes || {}).length})
+        }
     } catch (ex: any) {
         processedActivity.value = null
         syncError.value = ex.data?.message || ex.response?._data?.message || ex.toString()
