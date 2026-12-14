@@ -398,10 +398,12 @@ const saveConfig = async () => {
             delete comp.lastResetDate
         }
 
-        await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "POST", body: {components: gearwearConfig.value.components}})
+        const components = gearwearConfig.value.components
+        const componentCount = components.length
+        await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "POST", body: {components}})
         trackEvent(isNew.value ? "gearwear-created" : "gearwear-updated", {
             gearType: getGearType(gear.value).toLowerCase(),
-            components: gearwearConfig.value.components.length
+            components: componentCount
         })
 
         if (isNew.value) {
