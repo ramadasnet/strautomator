@@ -60,6 +60,12 @@ const run = async () => {
     assert(result === null && requested.length == 0, "no-GPS activity without home location gets no weather")
     assert(weather.getActivityCoordinates(proNoHome, indoor) === null, "no coordinates without home location")
 
+    // Privacy mode: home location is ignored.
+    requested = []
+    const privacyHome = {...proHome, preferences: {...proHome.preferences, privacyMode: true}}
+    result = await weather.getActivityWeather(privacyHome, indoor, false)
+    assert(result === null && requested.length == 0, "no-GPS activity gets no weather from the home location in privacy mode")
+
     // Free users also get the home location fallback.
     requested = []
     result = await weather.getActivityWeather(freeHome, indoor, false)

@@ -129,13 +129,15 @@
                             :loading="homeLocationLoading"
                             :no-data-text="searchHomeLocation && searchHomeLocation.length >= 3 ? (homeLocationLoading ? 'Searching...' : 'No locations found') : 'Type at least 3 characters to search'"
                             prepend-inner-icon="mdi-home-map-marker"
+                            :disabled="privacyMode"
                             return-object
                             clearable
                             no-filter
                             variant="outlined"
                             rounded
                         ></v-autocomplete>
-                        <div class="text-body-2 mt-n2">Used only to get the weather for activities without GPS data (indoor or treadmill activities). It's kept private and never added to your Strava activities.</div>
+                        <div v-if="privacyMode" class="text-body-2 mt-n2">Home location is not available when the privacy mode is enabled.</div>
+                        <div v-else class="text-body-2 mt-n2">Used to get the weather for activities without GPS data (indoor cycling, treadmill, etc).</div>
                     </div>
 
                     <v-divider class="mt-6 mb-4" />
@@ -526,8 +528,8 @@
                 </v-toolbar>
                 <v-card-text>
                     <p class="mt-4">
-                        If you enable the privacy mode, some of your profile data will be anonymized, your personal records won't be tracked, most of your processed activities metadata will be discarded, AI features will be disabled, and your devices
-                        and sensor batteries won't be tracked.
+                        If you enable the privacy mode, some of your profile data will be anonymized, your personal records won't be tracked, most of your processed activities metadata will be discarded, AI features will be disabled, your home
+                        location will be deleted, and your devices and sensor batteries won't be tracked.
                     </p>
                     <p>This action is irreversible! If you enable the Privacy Mode and then disable it after some days, the data previously discarded cannot be recovered.</p>
 
@@ -578,7 +580,7 @@ const initialAiProvider = preferences.aiProvider || ""
 const initialWeatherProvider = user.value.isPro ? preferences.weatherProvider || null : null
 const initialWeatherUnit = preferences.weatherUnit || "c"
 const initialWindSpeedUnit = preferences.windSpeedUnit ? preferences.windSpeedUnit : initialWeatherUnit == "f" ? "mph" : "kph"
-const initialHomeLocation = preferences.homeLocation || null
+const initialHomeLocation = preferences.privacyMode ? null : preferences.homeLocation || null
 const initialWeatherProviders = _.cloneDeep(store.weatherProviders)
 
 const now = dayjs()
@@ -746,6 +748,24 @@ watch(
         }
     }
 )
+
+const clearHomeLocation = () => {
+    if (homeLocationTimerId) {
+        clearTimeout(homeLocationTimerId)
+        homeLocationTimerId = null
+    }
+    homeLocationRequestId++
+    homeLocationLoading.value = false
+    homeLocation.value = null
+    homeLocations.value = []
+    searchHomeLocation.value = ""
+}
+
+watch(privacyMode, (enabled) => {
+    if (enabled && !privacyDialog.value) {
+        clearHomeLocation()
+    }
+})
 
 /**
  * Search the home location using the maps geocoder (debounced).
@@ -951,6 +971,7 @@ const cancelPrivacyDialog = () => {
 const savePrivacyDialog = () => {
     privacyDialog.value = false
     privacyMode.value = true
+    clearHomeLocation()
 }
 const showFtpDialog = () => {
     ftpDialog.value = true
@@ -997,6 +1018,10 @@ const savePreferences = async () => {
     try {
         const arrDate = dateResetCounter.value.split("-")
         arrDate.shift()
+
+        if (privacyMode.value) {
+            clearHomeLocation()
+        }
 
         const data = {
             ftpAutoUpdate: ftpAutoUpdate.value,
