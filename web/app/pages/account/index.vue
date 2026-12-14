@@ -749,6 +749,24 @@ watch(
     }
 )
 
+const clearHomeLocation = () => {
+    if (homeLocationTimerId) {
+        clearTimeout(homeLocationTimerId)
+        homeLocationTimerId = null
+    }
+    homeLocationRequestId++
+    homeLocationLoading.value = false
+    homeLocation.value = null
+    homeLocations.value = []
+    searchHomeLocation.value = ""
+}
+
+watch(privacyMode, (enabled) => {
+    if (enabled && !privacyDialog.value) {
+        clearHomeLocation()
+    }
+})
+
 /**
  * Search the home location using the maps geocoder (debounced).
  */
@@ -953,9 +971,7 @@ const cancelPrivacyDialog = () => {
 const savePrivacyDialog = () => {
     privacyDialog.value = false
     privacyMode.value = true
-    homeLocation.value = null
-    homeLocations.value = []
-    searchHomeLocation.value = ""
+    clearHomeLocation()
 }
 const showFtpDialog = () => {
     ftpDialog.value = true
@@ -1002,6 +1018,10 @@ const savePreferences = async () => {
     try {
         const arrDate = dateResetCounter.value.split("-")
         arrDate.shift()
+
+        if (privacyMode.value) {
+            clearHomeLocation()
+        }
 
         const data = {
             ftpAutoUpdate: ftpAutoUpdate.value,
