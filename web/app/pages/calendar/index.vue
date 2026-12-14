@@ -257,6 +257,7 @@ const saveTemplate = async () => {
         const data = {eventSummary: calendarTemplate.eventSummary.trim(), eventDetails: calendarTemplate.eventDetails.trim()}
 
         await api(url, {method: "POST", body: data})
+        trackEvent("calendar-template-saved")
 
         store.setUserCalendarTemplate(data)
         currentEventSummary.value = data.eventSummary
@@ -295,6 +296,7 @@ const resetUrl = async () => {
         resetDialog.value = false
         store.setUserData({urlToken: response.urlToken})
         newUrlToken.value = response.urlToken
+        trackEvent("user-url-token-reset")
     } catch (ex) {
         webError("Calendar.resetUrl", ex)
     }

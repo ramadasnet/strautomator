@@ -185,6 +185,7 @@ const saveOrder = async () => {
         }
 
         await api(`/api/users/${user.value.id}/recipes/order`, {method: "POST", body: data})
+        trackEvent("automations-reordered")
     } catch (ex) {
         webError("UserAutomations.saveOrder", ex)
     }

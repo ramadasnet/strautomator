@@ -94,6 +94,7 @@ const saveDeviceName = async () => {
         saving.value = false
 
         store.setUserData({fitDeviceNames: deviceNames})
+        trackEvent("gearwear-device-named", {cleared: !deviceNameModel.value || deviceNameModel.value.trim().length < 1})
 
         deviceSaved.value = true
         hideDialog()
@@ -117,6 +118,7 @@ const deleteDevice = async () => {
         await api(`/api/gearwear/${user.value.id}/battery-tracker/${props.deviceId}`, {method: "DELETE"})
         saving.value = false
 
+        trackEvent("gearwear-device-forgotten")
         deviceDeleted.value = true
         hideDialog()
     } catch (ex: any) {

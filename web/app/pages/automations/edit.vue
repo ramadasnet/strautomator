@@ -624,6 +624,10 @@ const save = async () => {
             const url = `/api/users/${user.value.id}/recipes`
             const recipeData: any = await api(url, {method: "POST", body: recipe.value})
             const queryField = isNew.value ? "new" : "updated"
+            trackEvent(isNew.value ? "automation-created" : "automation-updated", {
+                mode: asJson.value ? "json" : "form",
+                fromTemplate: isNew.value ? Boolean(templateId.value || sharedRecipe.value) : undefined
+            })
 
             // Only persist the counter after the server accepted the automation.
             if (counterChanged) {
@@ -797,6 +801,7 @@ const deleteRecipe = async () => {
 
     try {
         await api(`/api/users/${user.value.id}/recipes/${recipe.value.id}`, {method: "DELETE"})
+        trackEvent("automation-deleted")
     } catch (ex) {
         webError("AutomationEdit.deleteRecipe", ex)
     }

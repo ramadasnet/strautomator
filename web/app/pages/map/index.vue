@@ -220,9 +220,11 @@ const routeIds = computed(() => {
 
 watch(mapOptionTraffic, (newVal) => {
     mapTrafficLayer.value?.setMap(newVal ? map.value : null)
+    trackEvent("map-settings-toggled", {setting: "traffic", enabled: newVal})
 })
 watch(mapOptionBicycling, (newVal) => {
     mapBicyclingLayer.value?.setMap(newVal ? map.value : null)
+    trackEvent("map-settings-toggled", {setting: "cycling-lanes", enabled: newVal})
 })
 
 /**
@@ -755,6 +757,7 @@ const showDownloadDialog = () => (downloadDialog.value = true)
 const hideDownloadDialog = () => (downloadDialog.value = false)
 const downloadRoutes = () => {
     downloadDialog.value = false
+    trackEvent("map-routes-downloaded", {count: routeIds.value?.length || 0})
     window.open(`/api/strava/${user.value.id}/${user.value.urlToken}/routes.zip?routes=${routeIds.value.join(",")}`, "gpx-download")
 }
 
