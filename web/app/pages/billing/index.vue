@@ -311,7 +311,8 @@ const paddleCheckout = async (action?: string, transactionId?: string) => {
                 theme: "dark"
             }
         }
-        if (transactionId && action != "lifetime") {
+        const isNewCheckout = !(transactionId && action != "lifetime")
+        if (!isNewCheckout) {
             checkout.transactionId = transactionId
         } else {
             checkout.customData = {userId: user.value.id}
@@ -326,7 +327,10 @@ const paddleCheckout = async (action?: string, transactionId?: string) => {
             checkout.discountCode = discount.value
         }
 
-        trackEvent("pro-checkout-opened", {plan: action || "yearly"})
+        // Payment-details updates for an existing subscription are not new Pro checkouts.
+        if (isNewCheckout) {
+            trackEvent("pro-checkout-opened", {plan: action == "lifetime" ? "lifetime" : "yearly"})
+        }
         window.Paddle.Checkout.open(checkout)
     } catch (ex: any) {
         ex.title = "Could not start the checkout process"
