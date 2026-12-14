@@ -845,6 +845,7 @@ const linkGarmin = async () => {
 const unlinkGarmin = async () => {
     try {
         await api("/api/garmin/auth/unlink")
+        trackEvent("garmin-unlinked")
         await refreshUser()
 
         garminLinked.value = false
@@ -873,6 +874,7 @@ const linkWahoo = async () => {
 const unlinkWahoo = async () => {
     try {
         await api("/api/wahoo/auth/unlink")
+        trackEvent("wahoo-unlinked")
         await refreshUser()
 
         wahooLinked.value = false
@@ -901,6 +903,7 @@ const linkSpotify = async () => {
 const unlinkSpotify = async () => {
     try {
         await api("/api/spotify/auth/unlink")
+        trackEvent("spotify-unlinked")
         await refreshUser()
 
         spotifyLinked.value = false
@@ -927,6 +930,7 @@ const linkLastfm = async () => {
         lastfmError.value = null
 
         await api("/api/lastfm/auth/link", {method: "POST", body: {username}})
+        trackEvent("lastfm-linked")
         await refreshUser()
 
         lastfmLinked.value = true
@@ -947,6 +951,7 @@ const linkLastfm = async () => {
 const unlinkLastfm = async () => {
     try {
         await api("/api/lastfm/auth/unlink")
+        trackEvent("lastfm-unlinked")
         await refreshUser()
 
         lastfmLinked.value = false
@@ -987,6 +992,7 @@ const estimateFtp = async () => {
     try {
         const result = await api(`/api/strava/${user.value.id}/ftp/estimate`)
         ftpResult.value = result || false
+        trackEvent("ftp-estimated", {hasResult: Boolean(result)})
     } catch (ex) {
         webError("Account.estimateFtp", ex)
     }
@@ -1002,6 +1008,7 @@ const saveEstimatedFtp = async () => {
         if (!result) {
             ftpResult.value.recentlyUpdated = true
         } else {
+            trackEvent("ftp-updated")
             hideFtpDialog()
         }
     } catch (ex) {
@@ -1044,6 +1051,7 @@ const savePreferences = async () => {
 
         store.setUserPreferences(data)
         await api(`/api/users/${user.value.id}/preferences`, {method: "POST", body: data})
+        trackEvent("account-preferences-saved")
     } catch (ex) {
         webError("Account.savePreferences", ex)
     }
@@ -1084,6 +1092,9 @@ const loadData = async () => {
 }
 
 onMounted(() => {
+    if (route.query.garmin == "linked") trackEvent("garmin-linked")
+    if (route.query.wahoo == "linked") trackEvent("wahoo-linked")
+    if (route.query.spotify == "linked") trackEvent("spotify-linked")
     if (route.query.spotify) {
         refreshUser()
     }

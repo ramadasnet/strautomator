@@ -158,6 +158,7 @@ const enablePush = async () => {
     pushLoading.value = true
     try {
         await push.enable()
+        trackEvent("push-notifications-enabled")
         pushPermission.value = Notification.permission
         pushSubscribed.value = true
         showPushSnack("Push notifications enabled on this device.")
@@ -177,6 +178,7 @@ const disablePush = async () => {
     pushLoading.value = true
     try {
         await push.disable()
+        trackEvent("push-notifications-disabled")
         pushSubscribed.value = false
         showPushSnack("Push notifications disabled on this device.")
     } catch (ex: any) {

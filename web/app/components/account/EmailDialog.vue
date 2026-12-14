@@ -91,6 +91,7 @@ const saveEmail = async () => {
             saving.value = false
 
             store.setUserData({email: userEmail.value})
+            trackEvent("account-email-saved")
             emailSaved.value = true
         }
 

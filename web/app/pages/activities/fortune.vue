@@ -198,6 +198,7 @@ const getFortune = async () => {
             body.customPrompt += `:${customPrompt.value}`
         }
         const result: any = await api(`/api/ai/${user.value.id}/activity-generate`, {method: "POST", body})
+        trackEvent("activity-fortune-generated", {provider: selectedAiProvider.value.value || "auto", humour: selectedAiHumour.value.value})
 
         activityName.value = result.name?.response || "Failed!"
         activityDescription.value = result.description?.response || "Failed!"

@@ -163,6 +163,7 @@ const savePreferences = async () => {
         const data = {weatherProvider: weatherProvider.value}
 
         await api(`/api/users/${user.value.id}/preferences`, {method: "POST", body: data})
+        trackEvent("weather-provider-selected", {provider: weatherProvider.value})
 
         store.setUserPreferences(data)
     } catch (ex) {

@@ -266,6 +266,9 @@ const uploadFile = () => {
     xhr.onload = () => {
         if (xhr.status == 200) {
             consume()
+            if (!jobError.value) {
+                trackEvent("fit-archive-uploaded", {processed: processedResults.value.length, failed: failedResults.value.length})
+            }
         } else {
             let message = `Failed to process the archive (status ${xhr.status}).`
             try {

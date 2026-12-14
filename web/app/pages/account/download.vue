@@ -86,6 +86,7 @@ const downloadArchive = async () => {
             throw new Error("Failed to generated a download URL")
         }
 
+        trackEvent("data-archive-downloaded", {isNew: isNewArchive.value})
         window.open(result.url, "strautomator-download")
     } catch (ex) {
         webError("Account.downloadArchive", ex)

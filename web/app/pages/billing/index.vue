@@ -326,6 +326,7 @@ const paddleCheckout = async (action?: string, transactionId?: string) => {
             checkout.discountCode = discount.value
         }
 
+        trackEvent("pro-checkout-opened", {plan: action || "yearly"})
         window.Paddle.Checkout.open(checkout)
     } catch (ex: any) {
         ex.title = "Could not start the checkout process"
@@ -342,6 +343,7 @@ const paddleCallback = async (ev: any) => {
             await api(`/api/paddle/${user.value.id}/customer`, {method: "POST", body: {id: ev.data.customer.id, email: ev.data.customer.email, transactionId: ev.data.transaction_id}})
             store.setUserData({paddleId: ev.data.customer.id})
         } else if (ev.name == "checkout.completed") {
+            trackEvent("pro-checkout-completed")
             store.setUserData({paddleTransactionId: null})
         }
     } catch (ex) {
@@ -360,6 +362,7 @@ const unsubscribe = async () => {
         if (unsubReason.value) unsubReason.value = unsubReason.value.trim()
 
         const res: any = await api(`/api/users/${user.value.id}/unsubscribe`, {method: "POST", body: {reason: unsubReason.value || null}})
+        trackEvent("pro-unsubscribed")
         unsubMessage.value = res.message
         loading.value = false
         unsubscribed.value = true
