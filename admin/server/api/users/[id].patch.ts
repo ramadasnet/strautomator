@@ -150,6 +150,15 @@ export default defineEventHandler(async (e) => {
             }
         }
 
+        // Home location is not allowed in privacy mode, delete it if set.
+        // The audit log gets a placeholder instead of the actual coordinates.
+        const privacyMode = data.preferences?.privacyMode ?? user.preferences?.privacyMode
+        if (privacyMode && user.preferences?.homeLocation) {
+            before["preferences.homeLocation"] = "redacted"
+            after["preferences.homeLocation"] = null
+            data.preferences = {...(data.preferences || {}), homeLocation: FieldValue.delete() as any}
+        }
+
         if (Object.keys(after).length == 0) {
             return {user: userView(user), changed: false}
         }
