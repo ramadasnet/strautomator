@@ -43,5 +43,5 @@ parseMessage = (args: any[], jsonMode = false): string => {
 
 ## Tests
 
-- **Unit tests are not as important in this day and age!** If the repository already has some unit tests, you can add further tests but **only** if a specific code path can cause a P0 / P1 event. There's no need to create unit tests covering every single corner case.
+- Unit tests are low priority. If the repository already has unit tests, add new ones only for code paths that can cause a P0 / P1 event; don't aim to cover every corner case.
 - E2E testing is still desired and should be performed, when necessary.

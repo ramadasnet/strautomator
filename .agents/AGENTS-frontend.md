@@ -1,6 +1,6 @@
 # Frontend Conventions
 
-- **Mobile-first!** When doing work on the a frontend, consider that it will be used mostly using mobile devices.
+- Mobile-first: most users reach the frontend on mobile devices, so design for mobile first.
 - The mobile and desktop should have feature-parity for all the important features of the app / service.
 - Additional minor features might be added to the desktop version of frontend (for example, additional filters when searching data, or different view styles, etc.).
 
