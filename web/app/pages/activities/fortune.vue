@@ -193,12 +193,17 @@ const getFortune = async () => {
         loading.value = true
         syncError.value = null
 
-        const body = {activity: activity.value, customPrompt: selectedAiHumour.value.value, provider: selectedAiProvider.value.value}
-        if (selectedAiHumour.value.value == "custom") {
+        const humour = selectedAiHumour.value.value
+        const provider = selectedAiProvider.value.value
+        const body = {activity: activity.value, customPrompt: humour, provider}
+        if (humour == "custom") {
             body.customPrompt += `:${customPrompt.value}`
         }
         const result: any = await api(`/api/ai/${user.value.id}/activity-generate`, {method: "POST", body})
-        trackEvent("activity-fortune-generated", {provider: selectedAiProvider.value.value || "auto", humour: selectedAiHumour.value.value})
+
+        if (result?.name?.response || result?.description?.response) {
+            trackEvent("activity-fortune-generated", {provider: provider || "auto", humour})
+        }
 
         activityName.value = result.name?.response || "Failed!"
         activityDescription.value = result.description?.response || "Failed!"
