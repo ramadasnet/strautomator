@@ -137,7 +137,7 @@
                             rounded
                         ></v-autocomplete>
                         <div v-if="privacyMode" class="text-body-2 mt-n2">Home location is not available when the privacy mode is enabled.</div>
-                        <div v-else class="text-body-2 mt-n2">Used only to get the weather for activities without GPS data (indoor or treadmill activities). It's kept private and never added to your Strava activities.</div>
+                        <div v-else class="text-body-2 mt-n2">Used to get the weather for activities without GPS data (indoor cycling, treadmill, etc).</div>
                     </div>
 
                     <v-divider class="mt-6 mb-4" />
