@@ -621,11 +621,12 @@ const save = async () => {
             if (!recipe.value.counterProp) delete recipe.value.counterProp
             if (!recipe.value.counterNoReset) delete recipe.value.counterNoReset
 
+            const saveMode = asJson.value ? "json" : "form"
             const url = `/api/users/${user.value.id}/recipes`
             const recipeData: any = await api(url, {method: "POST", body: recipe.value})
             const queryField = isNew.value ? "new" : "updated"
             trackEvent(isNew.value ? "automation-created" : "automation-updated", {
-                mode: asJson.value ? "json" : "form",
+                mode: saveMode,
                 fromTemplate: isNew.value ? Boolean(templateId.value || sharedRecipe.value) : undefined
             })
 
