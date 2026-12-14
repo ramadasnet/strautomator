@@ -47,8 +47,15 @@ const getStaticState = () => {
         }
     }
 
+    const analyticsEnabled = Boolean(settings.analytics?.enabled && settings.analytics?.enabled !== "false" && settings.analytics?.scriptUrl && settings.analytics?.websiteId)
+
     staticState = {
         appTitle: settings.app.title,
+        analytics: {
+            enabled: analyticsEnabled,
+            scriptUrl: analyticsEnabled ? settings.analytics.scriptUrl : null,
+            websiteId: analyticsEnabled ? settings.analytics.websiteId : null
+        },
         recipeProperties: recipes.propertyList,
         recipeActions: recipes.actionList,
         recipeMaxLength: settings.recipes.maxLength,

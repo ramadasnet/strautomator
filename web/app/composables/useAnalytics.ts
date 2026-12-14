@@ -97,10 +97,21 @@ const flushPendingEvents = (): void => {
 }
 
 /**
- * Track a custom Umami event. Safe on SSR, dev (no Umami script), and with ad blockers.
+ * Check if analytics is enabled via app settings.
+ */
+const isAnalyticsEnabled = (): boolean => {
+    try {
+        return Boolean(useMainStore().analytics?.enabled)
+    } catch {
+        return false
+    }
+}
+
+/**
+ * Track a custom Umami event. Safe on SSR, when disabled via settings, and with ad blockers.
  */
 export const trackEvent = (name: string, data?: AnalyticsEventData): void => {
-    if (!import.meta.client) return
+    if (!import.meta.client || !isAnalyticsEnabled()) return
 
     const cleanData = sanitizeEventData(data)
 
@@ -126,7 +137,7 @@ export const trackEvent = (name: string, data?: AnalyticsEventData): void => {
  * Track a frontend error in Umami with deduplication and per-session capping.
  */
 export const trackError = (source: string, error: unknown, extra?: AnalyticsEventData): void => {
-    if (!import.meta.client) return
+    if (!import.meta.client || !isAnalyticsEnabled()) return
     if (errorEventCount >= MAX_ERROR_EVENTS) return
 
     const message = formatErrorMessage(error)

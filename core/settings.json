@@ -89,6 +89,12 @@
             "url": "https://links.strautomator.com/"
         }
     },
+    "analytics": {
+        // Enable Umami analytics tracking on the web app. Set to false (or STR_analytics_enabled=false) to disable altogether.
+        "enabled": true,
+        "scriptUrl": "https://todeolho.ramadas.net/script.js",
+        "websiteId": "bf85bdbc-5013-46e1-9ee4-9874199893c5"
+    },
     "announcements": {
         // Active announcements should be cached for up to 30 minutes.
         "cacheDuration": 1800
