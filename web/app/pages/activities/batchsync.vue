@@ -217,6 +217,7 @@ const processActivities = async () => {
 
         activityCount.value = result.activityCount || 0
         batchProcessed.value = result.processed
+        trackEvent("activities-batch-synced", {count: activityCount.value})
     } catch (ex: any) {
         activityCount.value = 0
         jobError.value = ex.data?.message || ex.response?._data?.message || ex.toString()

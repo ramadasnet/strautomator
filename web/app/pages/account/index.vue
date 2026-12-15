@@ -2,13 +2,13 @@
     <div>
         <v-container fluid>
             <h1>My Account</h1>
-            <v-snackbar v-if="route.query.garmin == 'linked' && user?.garmin" v-model="garminLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
+            <v-snackbar v-if="oauthLinked.garmin && user?.garmin" v-model="garminLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
                 Garmin account "{{ user.garmin.id }}" linked successfully!
                 <template #actions>
                     <v-icon @click="closeAlert">mdi-close-circle</v-icon>
                 </template>
             </v-snackbar>
-            <v-snackbar v-if="route.query.wahoo == 'linked' && user?.wahoo" v-model="wahooLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
+            <v-snackbar v-if="oauthLinked.wahoo && user?.wahoo" v-model="wahooLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
                 Wahoo account "{{ user.wahoo.id }}" linked successfully!
                 <template #actions>
                     <v-icon @click="closeAlert">mdi-close-circle</v-icon>
@@ -20,7 +20,7 @@
                     <v-icon @click="closeAlert">mdi-close-circle</v-icon>
                 </template>
             </v-snackbar>
-            <v-snackbar v-if="route.query.spotify == 'linked' && user?.spotify" v-model="spotifyLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
+            <v-snackbar v-if="oauthLinked.spotify && user?.spotify" v-model="spotifyLinked" class="text-left" color="success" :timeout="5000" rounded location="bottom">
                 Spotify account "{{ user.spotify.email }}" linked successfully!
                 <template #actions>
                     <v-icon @click="closeAlert">mdi-close-circle</v-icon>
@@ -559,6 +559,7 @@ useHead({title: "Account"})
 
 const store = useMainStore()
 const route = useRoute()
+const router = useRouter()
 const api = useApi()
 const webError = useWebError()
 const {mdAndUp, mdAndDown} = useDisplay()
@@ -606,6 +607,14 @@ if (!user.value.isPro) {
             provider.title = `${provider.title || provider.text} (PRO only)`
         }
     }
+}
+
+// OAuth callback markers (?garmin=linked etc), captured once so the success snackbars
+// still show after the markers are removed from the URL on mount.
+const oauthLinked = {
+    garmin: route.query.garmin == "linked",
+    wahoo: route.query.wahoo == "linked",
+    spotify: route.query.spotify == "linked"
 }
 
 const savePending = ref(false)
@@ -845,6 +854,7 @@ const linkGarmin = async () => {
 const unlinkGarmin = async () => {
     try {
         await api("/api/garmin/auth/unlink")
+        trackEvent("garmin-unlinked")
         await refreshUser()
 
         garminLinked.value = false
@@ -873,6 +883,7 @@ const linkWahoo = async () => {
 const unlinkWahoo = async () => {
     try {
         await api("/api/wahoo/auth/unlink")
+        trackEvent("wahoo-unlinked")
         await refreshUser()
 
         wahooLinked.value = false
@@ -901,6 +912,7 @@ const linkSpotify = async () => {
 const unlinkSpotify = async () => {
     try {
         await api("/api/spotify/auth/unlink")
+        trackEvent("spotify-unlinked")
         await refreshUser()
 
         spotifyLinked.value = false
@@ -927,6 +939,7 @@ const linkLastfm = async () => {
         lastfmError.value = null
 
         await api("/api/lastfm/auth/link", {method: "POST", body: {username}})
+        trackEvent("lastfm-linked")
         await refreshUser()
 
         lastfmLinked.value = true
@@ -947,6 +960,7 @@ const linkLastfm = async () => {
 const unlinkLastfm = async () => {
     try {
         await api("/api/lastfm/auth/unlink")
+        trackEvent("lastfm-unlinked")
         await refreshUser()
 
         lastfmLinked.value = false
@@ -987,6 +1001,7 @@ const estimateFtp = async () => {
     try {
         const result = await api(`/api/strava/${user.value.id}/ftp/estimate`)
         ftpResult.value = result || false
+        trackEvent("ftp-estimated", {hasResult: Boolean(result)})
     } catch (ex) {
         webError("Account.estimateFtp", ex)
     }
@@ -1002,6 +1017,7 @@ const saveEstimatedFtp = async () => {
         if (!result) {
             ftpResult.value.recentlyUpdated = true
         } else {
+            trackEvent("ftp-updated")
             hideFtpDialog()
         }
     } catch (ex) {
@@ -1044,6 +1060,7 @@ const savePreferences = async () => {
 
         store.setUserPreferences(data)
         await api(`/api/users/${user.value.id}/preferences`, {method: "POST", body: data})
+        trackEvent("account-preferences-saved")
     } catch (ex) {
         webError("Account.savePreferences", ex)
     }
@@ -1088,6 +1105,14 @@ onMounted(() => {
         refreshUser()
     }
     loadData()
+
+    // Track each OAuth link once, then remove the callback markers from the URL
+    // so reloading or revisiting the page does not fire duplicate events.
+    const linkedProviders = (Object.keys(oauthLinked) as (keyof typeof oauthLinked)[]).filter((provider) => oauthLinked[provider])
+    if (linkedProviders.length > 0) {
+        linkedProviders.forEach((provider) => trackEvent(`${provider}-linked`))
+        router.replace({query: _.omit(route.query, linkedProviders), hash: route.hash})
+    }
 })
 
 onBeforeUnmount(() => {

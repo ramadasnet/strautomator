@@ -50,6 +50,7 @@ const accountDeleted = ref(false)
 const cancelAccount = async () => {
     try {
         await api(`/api/users/${user.value.id}`, {method: "DELETE"})
+        trackEvent("account-deleted")
         accountDeleted.value = true
 
         setTimeout(() => logout(), 3000)

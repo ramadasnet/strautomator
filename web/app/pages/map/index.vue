@@ -215,14 +215,17 @@ const downloadDialog = ref(false)
 const days = computed(() => (user.value.isPro ? 10 : 5))
 const routeIds = computed(() => {
     if (!events.value || events.value.length == 0) return null
-    return events.value.filter((e) => e.route).map((e) => e.route.idString)
+    const ids = events.value.filter((e) => e.route).map((e) => e.route.idString)
+    return ids.length > 0 ? ids : null
 })
 
 watch(mapOptionTraffic, (newVal) => {
     mapTrafficLayer.value?.setMap(newVal ? map.value : null)
+    trackEvent("map-settings-toggled", {setting: "traffic", enabled: newVal})
 })
 watch(mapOptionBicycling, (newVal) => {
     mapBicyclingLayer.value?.setMap(newVal ? map.value : null)
+    trackEvent("map-settings-toggled", {setting: "cycling-lanes", enabled: newVal})
 })
 
 /**
@@ -755,6 +758,10 @@ const showDownloadDialog = () => (downloadDialog.value = true)
 const hideDownloadDialog = () => (downloadDialog.value = false)
 const downloadRoutes = () => {
     downloadDialog.value = false
+    if (!routeIds.value?.length) return
+
+    // The ZIP is fetched by the browser via window.open, so this marks the download being started.
+    trackEvent("map-routes-downloaded", {count: routeIds.value.length})
     window.open(`/api/strava/${user.value.id}/${user.value.urlToken}/routes.zip?routes=${routeIds.value.join(",")}`, "gpx-download")
 }
 

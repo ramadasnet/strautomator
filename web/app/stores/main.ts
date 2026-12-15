@@ -12,6 +12,7 @@ export interface MainState {
     errorMethod: string
     oauth: {userId: string; accessToken: string}
     appTitle: string
+    analytics: {enabled: boolean; scriptUrl: string; websiteId: string}
     user: any
     athleteRecords: any
     recipeProperties: any[]
@@ -59,6 +60,7 @@ export const useMainStore = defineStore("main", {
         errorMethod: null,
         oauth: {userId: null, accessToken: null},
         appTitle: "Strautomator",
+        analytics: {enabled: false, scriptUrl: null, websiteId: null},
         user: null,
         athleteRecords: null,
         recipeProperties: [],

@@ -86,6 +86,13 @@ const downloadArchive = async () => {
             throw new Error("Failed to generated a download URL")
         }
 
+        // Use the server status, as the archive might have been served from cache.
+        const isNew = result.isNew === true
+        if (isNew) {
+            store.setUserData({dateLastArchiveGenerated: new Date()})
+        }
+
+        trackEvent("data-archive-downloaded", {isNew})
         window.open(result.url, "strautomator-download")
     } catch (ex) {
         webError("Account.downloadArchive", ex)

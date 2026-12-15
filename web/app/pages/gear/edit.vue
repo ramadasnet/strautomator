@@ -398,7 +398,13 @@ const saveConfig = async () => {
             delete comp.lastResetDate
         }
 
-        await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "POST", body: {components: gearwearConfig.value.components}})
+        const components = gearwearConfig.value.components
+        const componentCount = components.length
+        await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "POST", body: {components}})
+        trackEvent(isNew.value ? "gearwear-created" : "gearwear-updated", {
+            gearType: getGearType(gear.value).toLowerCase(),
+            components: componentCount
+        })
 
         if (isNew.value) {
             await navigateTo({path: "/gear", query: {new: gear.value.id}})
@@ -535,6 +541,7 @@ const hideResetDialog = () => {
 const resetTracking = async () => {
     try {
         await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "POST", body: {resetTracking: gearwearComponent.value.name}})
+        trackEvent("gearwear-mileage-reset", {gearType: getGearType(gear.value).toLowerCase()})
 
         if (!gearwearComponent.value.history) {
             gearwearComponent.value.history = []
@@ -594,6 +601,7 @@ const hideDeleteGearWearDialog = () => {
 const deleteGearWear = async () => {
     try {
         await api(`/api/gearwear/${user.value.id}/${gear.value.id}`, {method: "DELETE"})
+        trackEvent("gearwear-deleted", {gearType: getGearType(gear.value).toLowerCase()})
         hasChanges.value = false
 
         await navigateTo({path: "/gear", query: {deleted: gear.value.id}})

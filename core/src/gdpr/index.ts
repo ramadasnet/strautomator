@@ -59,10 +59,10 @@ export class GDPR {
     /**
      * User can request a download of all their Strautomator data, archived into
      * a single ZIP file. File is saved in a storage bucket. Returns the full signed
-     * URL for the download.
+     * URL for the download, and whether the archive was newly generated (false if served from cache).
      * @param user The user requesting the data.
      */
-    generateArchive = async (user: UserData): Promise<string> => {
+    generateArchive = async (user: UserData): Promise<{url: string; isNew: boolean}> => {
         try {
             if (!user || user.suspended) {
                 throw new Error("Invalid or suspended user")
@@ -81,7 +81,7 @@ export class GDPR {
                 const signedUrl = await storage.getUrl(StorageBucket.GDPR, filename, saveAs)
                 if (signedUrl) {
                     logger.info("GDPR.generateArchive.fromCache", logHelper.user(user), "From cache")
-                    return signedUrl
+                    return {url: signedUrl, isNew: false}
                 }
             }
 
@@ -108,7 +108,8 @@ export class GDPR {
 
             logger.info("GDPR.generateArchive", logHelper.user(user), `Size: ${Math.round(counter.size / 1024)} KB`)
 
-            return await storage.getUrl(StorageBucket.GDPR, filename, saveAs)
+            const url = await storage.getUrl(StorageBucket.GDPR, filename, saveAs)
+            return {url, isNew: true}
         } catch (ex) {
             logger.error("GDPR.generateArchive", logHelper.user(user), ex)
             throw ex

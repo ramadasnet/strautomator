@@ -74,7 +74,14 @@ const showLogin = computed(() => status.value == 401 || status.value == 403)
 
 useHead({title: () => `Error ${status.value}`})
 
-onMounted(() => getStravaStatus())
+onMounted(() => {
+    // Client-side fatal errors were already reported by the app:error hook (plugins/04.analytics.ts),
+    // so only report here for error pages rendered on the server.
+    if (!wasClientFatalErrorReported()) {
+        trackError("error-page", errorDetails.value.message, {status: status.value, title: errorDetails.value.title})
+    }
+    getStravaStatus()
+})
 
 const backHome = () => (window.location.href = "/")
 </script>

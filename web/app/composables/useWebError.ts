@@ -17,16 +17,15 @@ export const useWebError = () => {
                 status = 500
             }
 
-            let title = data && typeof data == "object" ? data.reason || data.title : ex?.reason || ex?.title
-            if (!title) {
-                if (status == 400) title = "Bad request"
-                else if (status == 401 || status == 403) title = "Access denied"
-                else if (status == 402) title = "Request not authorized"
-                else if (status == 408) title = "Request timed out"
-                else if (status == 429) title = "Too many requests"
-                else if (status > 500) title = "Service not available"
-                else title = "Something went wrong"
-            }
+            let fallbackTitle = "Something went wrong"
+            if (status == 400) fallbackTitle = "Bad request"
+            else if (status == 401 || status == 403) fallbackTitle = "Access denied"
+            else if (status == 402) fallbackTitle = "Request not authorized"
+            else if (status == 408) fallbackTitle = "Request timed out"
+            else if (status == 429) fallbackTitle = "Too many requests"
+            else if (status > 500) fallbackTitle = "Service not available"
+
+            let title = (data && typeof data == "object" ? data.reason || data.title : ex?.reason || ex?.title) || fallbackTitle
 
             let message = data ? data.message || data.description || data.error || data : ex?.message || ex?.description || ex?.error || ex?.toString()
             if (message && typeof message != "string") {
@@ -57,6 +56,8 @@ export const useWebError = () => {
                 message = message + "."
             }
 
+            const isServerResponse = Boolean(response || data)
+            trackError(method, isServerResponse ? fallbackTitle : message, {status, title: isServerResponse ? fallbackTitle : title})
             store.setError({title: title, message: message, method: method})
         } catch (innerEx) {
             console.error("webError", method, ex, innerEx)

@@ -15,6 +15,10 @@
         // To enabled debug logs, set this to true.
         "debug": false
     },
+    "analytics": {
+        // Disabled on development so local and tunnel visits do not pollute stats.
+        "enabled": false
+    },
     "announcements": {
         // Active announcements should be cached for only 30 seconds on dev.
         "cacheDuration": 30

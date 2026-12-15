@@ -408,6 +408,7 @@ export const useRecipe = () => {
 
         try {
             const sharedRecipe: any = await api(`/api/shared-recipes/${store.user.id}/new`, {method: "POST", body: data})
+            trackEvent("automation-shared")
             router.push({path: "/automations/shared", query: {new: sharedRecipe.id, title: sharedRecipe.title}})
         } catch (ex) {
             webError("useRecipe.shareRecipe", ex)
