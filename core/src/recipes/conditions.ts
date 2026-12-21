@@ -46,6 +46,8 @@ export const checkText = (activity: StravaActivity, condition: RecipeCondition, 
     // Check text.
     if (op == RecipeOperator.Equal && aText == value) {
         valid = true
+    } else if (op == RecipeOperator.NotEqual && aText != value) {
+        valid = true
     } else if (op == RecipeOperator.Like && aText.includes(value)) {
         valid = true
     } else if (op == RecipeOperator.NotLike && !aText.includes(value)) {
