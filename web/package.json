@@ -24,7 +24,7 @@
     "dependencies": {
         "@mdi/font": "^7.4.47",
         "@paddle/paddle-node-sdk": "^3.13.0",
-        "@pinia/nuxt": "^1.0.3",
+        "@pinia/nuxt": "^1.0.4",
         "axios": "^1.22.0",
         "chart.js": "^4.6.3",
         "chartjs-adapter-dayjs-4": "^1.0.4",
@@ -34,16 +34,16 @@
         "dayjs": "^1.11.23",
         "json-editor-vue": "^0.19.2",
         "lodash": "^4.18.1",
-        "nitro": "^3.0.261211-rc",
+        "nitro": "^3.0.261221-rc",
         "nuxt": "npm:nuxt-nightly@5.0.0-2612122220-875cf60",
-        "pinia": "^4.1.0",
+        "pinia": "^4.1.1",
         "setmeup": "^2.1.1",
         "strautomator-core": "file:../core",
         "vanilla-jsoneditor": "^3.13.1",
-        "vue": "^3.5.47",
+        "vue": "^3.5.48",
         "vue-draggable-plus": "^0.6.1",
-        "vue-router": "^5.7.1",
-        "vuetify": "^4.4.0",
+        "vue-router": "^5.7.6",
+        "vuetify": "^4.4.1",
         "vuetify-nuxt-module": "^1.0.0-rc.9"
     },
     "devDependencies": {
@@ -51,7 +51,7 @@
         "@types/node": "^26.6.12",
         "sass-embedded": "^1.109.0",
         "tsx": "^4.23.16",
-        "typescript": "^7.0.2"
+        "typescript": "^7.1.2"
     },
     "peerDependencies": {
         "anyhow": "^4.0.0",
