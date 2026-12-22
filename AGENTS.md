@@ -2,7 +2,7 @@
 
 - If a `README-agents.md` file exists, read it first for an overview of what this project is, how it works and how it should be updated.
 - Editing files: prefer using the harness edit tool, if there's one available.
-- Grep: prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
+- Searching and reading files: prefer the harness search / find / read tools, if available, over `grep|find|cat|sed` in exec.
 
 # Code Style
 
