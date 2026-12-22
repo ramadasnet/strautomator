@@ -19,7 +19,7 @@ Every comment must point to a real problem with a real impact. Do not comment on
 - Small refactors, "DRY" improvements, or abstractions for code that works and is readable.
 - Hypothetical future requirements.
 
-Edge cases come last, if at all: if a code path has under 5% chance of being hit and can't cause a P0 / P1 event, don't report it. If you are unsure whether a comment is a nitpick, it is a nitpick. A review with zero comments is a valid review.
+Edge cases come last, if at all: if a code path has under 1% chance of being hit and can't cause a P0 / P1 event, don't report it. If you are unsure whether a comment is a nitpick, it is a nitpick. A review with zero comments is a valid review.
 
 ## Review Checklist
 
