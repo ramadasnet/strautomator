@@ -1,7 +1,7 @@
 # Deployment Conventions
 
 - **Do NOT deploy to production unless specifically asked to!**
-- Package dependencies MUST be updated to their latest non-major version before each deployment to production. In this case, all validation and tests must pass with the new updated packages before the deployment can proceed.
+- Package dependencies MUST be updated to their latest versions, major versions included, before each deployment to production. In this case, all validation and tests must pass with the new updated packages before the deployment can proceed.
 - For info about how to handle the package version, check the `.agents/AGENTS-versioning.md` file.
 
 ## Changelogs

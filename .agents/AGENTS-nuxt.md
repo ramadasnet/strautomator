@@ -1,5 +1,5 @@
 # Nuxt Conventions
 
 - Vue pages must use the Composition API.
-- Prefer SASS over CSS.
+- Prefer SCSS over CSS.
 - Preferred store: pinia
