@@ -16,6 +16,8 @@ const editing = ref<any>(null)
 const editOpen = ref(false)
 const syncing = ref("")
 
+const subscriptionDetails = (sub: any) => [sub.source, sub.customerId].filter(Boolean).join(" · ")
+
 const openEdit = (sub: any) => {
     editing.value = sub
     editOpen.value = true
@@ -73,38 +75,40 @@ const syncPaddleCustomer = async (sub: any) => {
             <v-progress-linear :active="loading" indeterminate color="primary"></v-progress-linear>
             <v-divider></v-divider>
 
-            <v-table hover density="comfortable">
+            <v-table hover density="compact" class="subscriptions-table">
                 <thead>
                     <tr>
                         <th>Subscription</th>
-                        <th>User</th>
-                        <th>Status</th>
-                        <th class="d-none d-md-table-cell">Price</th>
-                        <th class="d-none d-lg-table-cell">Last / next payment</th>
-                        <th class="d-none d-lg-table-cell">Expiry</th>
-                        <th class="d-none d-xl-table-cell">Updated</th>
-                        <th></th>
+                        <th class="d-none d-sm-table-cell">User</th>
+                        <th class="col-status d-none d-sm-table-cell">Status</th>
+                        <th class="col-price d-none d-md-table-cell">Price</th>
+                        <th class="col-payment d-none d-lg-table-cell">Last / next payment</th>
+                        <th class="col-expiry d-none d-lg-table-cell">Expiry</th>
+                        <th class="col-updated d-none d-xl-table-cell">Updated</th>
+                        <th class="col-actions"></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="sub in items" :key="sub.id">
                         <td>
-                            <div class="font-weight-medium text-no-wrap">{{ sub.id }}</div>
-                            <div class="text-body-small text-medium-emphasis">
-                                {{ sub.source }}<template v-if="sub.customerId"> · {{ sub.customerId }}</template>
+                            <div class="font-weight-medium text-truncate" :title="sub.id">{{ sub.id }}</div>
+                            <div class="text-body-small text-medium-emphasis text-truncate" :title="subscriptionDetails(sub)">{{ subscriptionDetails(sub) }}</div>
+                            <div class="mobile-subscription-details d-sm-none">
+                                <v-chip :color="statusColor(sub.status)" size="x-small" variant="tonal" label>{{ sub.status }}</v-chip>
+                                <UserLink :user-id="sub.userId" :user="sub.user" class="mobile-user-link" />
                             </div>
                         </td>
-                        <td><UserLink :user-id="sub.userId" :user="sub.user" /></td>
-                        <td>
-                            <v-chip :color="statusColor(sub.status)" size="small" variant="tonal" label>{{ sub.status }}</v-chip>
+                        <td class="cell-user d-none d-sm-table-cell"><UserLink :user-id="sub.userId" :user="sub.user" /></td>
+                        <td class="d-none d-sm-table-cell">
+                            <v-chip :color="statusColor(sub.status)" size="x-small" variant="tonal" label>{{ sub.status }}</v-chip>
                         </td>
                         <td class="d-none d-md-table-cell text-no-wrap">
-                            {{ sub.price ? `${sub.price} ${sub.currency || "USD"}` : "-" }} <span class="text-body-small">{{ sub.frequency || "" }}</span>
+                            {{ sub.price ? `${sub.price} ${sub.currency || "USD"}` : "-" }}
                         </td>
                         <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateLastPayment, false) }} / {{ formatDate(sub.dateNextPayment, false) }}</td>
                         <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateExpiry, false) }}</td>
                         <td class="d-none d-xl-table-cell text-no-wrap" :title="formatDate(sub.dateUpdated)">{{ fromNow(sub.dateUpdated) }}</td>
-                        <td class="text-right text-no-wrap">
+                        <td class="cell-actions text-right text-no-wrap">
                             <v-btn
                                 v-if="sub.source == 'paddle' && sub.customerId"
                                 icon="mdi-account-sync-outline"
@@ -115,7 +119,8 @@ const syncPaddleCustomer = async (sub: any) => {
                                 aria-label="Sync Paddle customer"
                                 @click="syncPaddleCustomer(sub)"
                             ></v-btn>
-                            <v-btn size="small" variant="tonal" color="primary" @click="openEdit(sub)">Edit</v-btn>
+                            <v-btn icon="mdi-pencil" size="small" variant="tonal" color="primary" class="d-sm-none" aria-label="Edit subscription" @click="openEdit(sub)"></v-btn>
+                            <v-btn size="small" variant="tonal" color="primary" class="d-none d-sm-inline-flex" @click="openEdit(sub)">Edit</v-btn>
                         </td>
                     </tr>
                     <tr v-if="!loading && !items.length">
@@ -140,5 +145,62 @@ const syncPaddleCustomer = async (sub: any) => {
 .toolbar-select {
     flex: 0 1 200px;
     min-width: 160px;
+}
+
+.subscriptions-table :deep(table) {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.col-actions {
+    width: 5.5rem;
+}
+
+.cell-actions {
+    padding-inline: 4px !important;
+}
+
+.mobile-user-link {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+@media (max-width: 599.98px) {
+    .mobile-subscription-details {
+        align-items: flex-start;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 4px;
+        min-width: 0;
+    }
+}
+
+@media (min-width: 600px) {
+    .col-status {
+        width: 9.5rem;
+    }
+
+    .col-actions {
+        width: 7rem;
+    }
+}
+
+@media (min-width: 960px) {
+    .col-price {
+        width: 5.5rem;
+    }
+
+    .col-payment {
+        width: 11rem;
+    }
+
+    .col-expiry {
+        width: 6.5rem;
+    }
+
+    .col-updated {
+        width: 6.5rem;
+    }
 }
 </style>
