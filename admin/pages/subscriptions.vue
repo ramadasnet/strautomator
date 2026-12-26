@@ -186,7 +186,7 @@ const syncPaddleCustomer = async (sub: any) => {
     }
 }
 
-@media (min-width: 960px) {
+@media (min-width: 840px) {
     .col-price {
         width: 7rem;
     }
