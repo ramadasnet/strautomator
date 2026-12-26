@@ -107,7 +107,7 @@ const syncPaddleCustomer = async (sub: any) => {
                         </td>
                         <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateLastPayment, false) }} / {{ formatDate(sub.dateNextPayment, false) }}</td>
                         <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateExpiry, false) }}</td>
-                        <td class="d-none d-xl-table-cell text-no-wrap" :title="formatDate(sub.dateUpdated)">{{ fromNow(sub.dateUpdated) }}</td>
+                        <td class="d-none d-xl-table-cell text-truncate" :title="formatDate(sub.dateUpdated)">{{ fromNow(sub.dateUpdated) }}</td>
                         <td class="cell-actions text-right text-no-wrap">
                             <v-btn
                                 v-if="sub.source == 'paddle' && sub.customerId"
@@ -153,7 +153,7 @@ const syncPaddleCustomer = async (sub: any) => {
 }
 
 .col-actions {
-    width: 5.5rem;
+    width: 6rem;
 }
 
 .cell-actions {
@@ -188,19 +188,19 @@ const syncPaddleCustomer = async (sub: any) => {
 
 @media (min-width: 960px) {
     .col-price {
-        width: 5.5rem;
+        width: 7rem;
     }
 
     .col-payment {
-        width: 11rem;
+        width: 13rem;
     }
 
     .col-expiry {
-        width: 6.5rem;
+        width: 7.5rem;
     }
 
     .col-updated {
-        width: 6.5rem;
+        width: 9rem;
     }
 }
 </style>
