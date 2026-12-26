@@ -86,7 +86,6 @@ onMounted(fetchDashboard)
                                     {{ source }} <strong class="ml-2">{{ formatNumber(count) }}</strong>
                                 </v-chip>
                             </div>
-                            <div v-if="data.paddle" class="text-body-small text-medium-emphasis mt-4">Paddle prices: yearly {{ data.paddle.yearlyPrice || "-" }}, lifetime {{ data.paddle.lifetimePrice || "-" }}</div>
                         </v-card-text>
                     </v-card>
                 </v-col>

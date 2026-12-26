@@ -62,11 +62,10 @@ export default defineEventHandler(async () => {
             ])
         ])
 
-        const [stats, gearwear, strava, paddle, announcements, audit] = await Promise.all([
+        const [stats, gearwear, strava, announcements, audit] = await Promise.all([
             database.appState.get("stats"),
             database.appState.get("gearwear"),
             database.appState.get("strava"),
-            database.appState.get("paddle"),
             database.search("announcements", ["dateExpiry", ">", now.toDate()]),
             database.search(AUDIT_COLLECTION, null, ["dateCreated", "desc"], 15).catch((ex) => {
                 logger.warn("Route.dashboard", "Failed to load the audit entries", ex.message || ex)
@@ -116,7 +115,6 @@ export default defineEventHandler(async () => {
             stats: stats || null,
             gearwear: gearwear ? _.pick(gearwear, ["dateLastProcessed", "recentUserCount", "recentActivityCount", "processing"]) : null,
             strava: strava ? _.pick(strava, ["incident", "dateIncidentCheck"]) : null,
-            paddle: paddle ? _.pick(paddle, ["yearlyPrice", "lifetimePrice"]) : null,
             audit: audit
         }
     } catch (ex) {
