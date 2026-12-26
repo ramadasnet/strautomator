@@ -22,7 +22,7 @@ defineProps<{userId: string; user?: any}>()
     text-decoration: none;
     white-space: nowrap;
 
-    > span:first-child {
+    > span {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
