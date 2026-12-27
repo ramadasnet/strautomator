@@ -2,7 +2,7 @@
     "name": "strautomator-admin",
     "private": true,
     "type": "module",
-    "version": "26.511.954",
+    "version": "26.526.2333",
     "scripts": {
         "build": "nuxt build",
         "dev": "VITE_CJS_TRACE=true nuxt dev",

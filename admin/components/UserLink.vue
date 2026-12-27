@@ -14,9 +14,19 @@ defineProps<{userId: string; user?: any}>()
 
 <style lang="scss" scoped>
 .user-link {
+    align-items: center;
     color: inherit;
+    display: inline-flex;
+    max-width: 100%;
+    overflow: hidden;
     text-decoration: none;
     white-space: nowrap;
+
+    > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 
     &:hover span:first-child {
         text-decoration: underline;
