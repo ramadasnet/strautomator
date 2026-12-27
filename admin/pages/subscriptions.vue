@@ -82,7 +82,7 @@ const syncPaddleCustomer = async (sub: any) => {
                         <th class="d-none d-sm-table-cell">User</th>
                         <th class="col-status d-none d-sm-table-cell">Status</th>
                         <th class="col-price d-none d-md-table-cell">Price</th>
-                        <th class="col-payment d-none d-lg-table-cell">Last / next payment</th>
+                        <th class="col-payment d-none d-lg-table-cell">Last / next</th>
                         <th class="col-expiry d-none d-lg-table-cell">Expiry</th>
                         <th class="col-updated d-none d-xl-table-cell">Updated</th>
                         <th class="col-actions"></th>
@@ -105,7 +105,10 @@ const syncPaddleCustomer = async (sub: any) => {
                         <td class="d-none d-md-table-cell text-no-wrap">
                             {{ sub.price ? `${sub.price} ${sub.currency || "USD"}` : "-" }}
                         </td>
-                        <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateLastPayment, false) }} / {{ formatDate(sub.dateNextPayment, false) }}</td>
+                        <td class="d-none d-lg-table-cell text-no-wrap">
+                            <div>{{ formatDate(sub.dateLastPayment, false) }}</div>
+                            <div class="text-body-small text-medium-emphasis">{{ formatDate(sub.dateNextPayment, false) }}</div>
+                        </td>
                         <td class="d-none d-lg-table-cell text-no-wrap">{{ formatDate(sub.dateExpiry, false) }}</td>
                         <td class="d-none d-xl-table-cell text-truncate" :title="formatDate(sub.dateUpdated)">{{ fromNow(sub.dateUpdated) }}</td>
                         <td class="cell-actions text-right text-no-wrap">
@@ -192,11 +195,11 @@ const syncPaddleCustomer = async (sub: any) => {
     }
 
     .col-payment {
-        width: 13rem;
+        width: 7rem;
     }
 
     .col-expiry {
-        width: 7.5rem;
+        width: 7rem;
     }
 
     .col-updated {
