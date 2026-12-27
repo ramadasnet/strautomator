@@ -113,6 +113,9 @@ export default defineNuxtConfig({
 
     // The Vite / Vue build options.
     vite: {
+        // Without this Nuxt replaces the CSS and SCSS files with an empty module on the server build, and
+        // @vuetify/unplugin-styles fails as it can't read the Vuetify settings file (configFile, see below).
+        build: {ssrEmitAssets: true},
         server: {
             allowedHosts: getDevAllowedHosts(),
             // Vite serves the same CSS URL either as CSS or as a JS module depending on the request

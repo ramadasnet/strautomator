@@ -28,9 +28,9 @@
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {
-            "query-string": "10.0.0"
+            "query-string": "10.0.1"
         },
-        "rimraf": "6.1.4"
+        "rimraf": "6.1.6"
     },
     "prettier": {
         "trailingComma": "none",
