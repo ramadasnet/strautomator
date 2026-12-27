@@ -41,7 +41,7 @@ This is a monorepo with 4 main modules:
 
 ## Quick start
 
-You'll need **Node.js 22.22+** (26 recommended), **git**, **make**, a **Google Cloud project** with Firestore, and a **Strava API application**. The [SETUP.md](SETUP.md) guide explains how to create each of them, step by step.
+You'll need **Node.js 22.22+, 24.15+ or 26+** (26 recommended), **git**, **make**, a **Google Cloud project** with Firestore, and a **Strava API application**. The [SETUP.md](SETUP.md) guide explains how to create each of them, step by step.
 
 **1. Clone and build the core.** The core must be installed first, as the web and functions install a copy of it. Its `npm install` also compiles it to `core/lib`.
 
