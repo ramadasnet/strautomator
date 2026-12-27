@@ -280,7 +280,7 @@ useHead({title: "Your Strava, on autopilot"})
 
 const store = useMainStore()
 const {currencySymbol} = useSubscription()
-const cookieConsent = useCookie<boolean>("cookie-consent", {path: "/", maxAge: 60 * 60 * 24 * 365 * 10})
+const cookieConsent = useCookie<boolean>("cookie-consent", {serializer: "json", path: "/", maxAge: 60 * 60 * 24 * 365 * 10})
 
 const showCookieConsent = ref(!cookieConsent.value)
 const samples = useState<SampleRule[]>("home-samples", () => _.sampleSize(allSamples, 4))

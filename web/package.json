@@ -10,7 +10,7 @@
         "directory": "web"
     },
     "engines": {
-        "node": "^22.22.0 || ^24.11.0 || >=26.0.0"
+        "node": "^22.22.0 || ^24.15.0 || >=26.0.0"
     },
     "scripts": {
         "dev": "cross-env STRAUTOMATOR_CRON=true nuxt dev --port 3000",
@@ -28,14 +28,14 @@
         "axios": "^1.23.0",
         "chart.js": "^4.6.4",
         "chartjs-adapter-dayjs-4": "^1.0.4",
-        "chroma-js": "^3.3.0",
+        "chroma-js": "^3.3.1",
         "country-linkify": "^26.411.11020",
         "cross-env": "^10.1.0",
         "dayjs": "^1.11.23",
         "json-editor-vue": "^0.19.2",
         "lodash": "^4.18.1",
         "nitro": "^3.0.26122300",
-        "nuxt": "npm:nuxt-nightly@5.0.0-2612122220-875cf60",
+        "nuxt": "5.0.0-alpha.1",
         "pinia": "^4.1.1",
         "setmeup": "^2.1.1",
         "strautomator-core": "file:../core",
@@ -59,9 +59,9 @@
     },
     "overrides": {
         "@googlemaps/google-maps-services-js": {
-            "query-string": "10.0.0"
+            "query-string": "10.0.1"
         },
-        "rimraf": "6.1.4"
+        "rimraf": "6.1.6"
     },
     "prettier": {
         "trailingComma": "none",
