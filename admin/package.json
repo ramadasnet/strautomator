@@ -43,5 +43,10 @@
         "arrowParens": "always",
         "bracketSpacing": false,
         "printWidth": 250
+    },
+    "overrides": {
+        "@googlemaps/google-maps-services-js": {
+            "query-string": "10.0.0"
+        }
     }
 }
