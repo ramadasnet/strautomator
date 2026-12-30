@@ -28,7 +28,7 @@
         "axios": "^1.23.0",
         "chart.js": "^4.6.4",
         "chartjs-adapter-dayjs-4": "^1.0.4",
-        "chroma-js": "^3.3.1",
+        "chroma-js": "^3.3.2",
         "country-linkify": "^26.411.11020",
         "cross-env": "^10.1.0",
         "dayjs": "^1.11.23",
@@ -50,7 +50,7 @@
         "@types/lodash": "^4.17.28",
         "@types/node": "^26.6.12",
         "sass-embedded": "^1.109.0",
-        "tsx": "^4.23.16",
+        "tsx": "^4.23.18",
         "typescript": "^7.1.2"
     },
     "peerDependencies": {
