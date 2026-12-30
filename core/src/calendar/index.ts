@@ -52,6 +52,7 @@ export class Calendar {
             eventManager.on("Users.setUrlToken", this.deleteForUser)
             eventManager.on("Users.setCalendarTemplate", this.deleteForUser)
             eventManager.on("Users.switchToFree", this.deleteForUser)
+            eventManager.on("Users.switchToPro", this.deleteForUser)
         } catch (ex) {
             logger.error("Calendar.init", ex)
             throw ex
@@ -183,7 +184,8 @@ export class Calendar {
 
             // If the calendar was already generated, reuse some of options saved to the DB, otherwise
             // validate them and created a new database record for that specific calendar.
-            if (dbCalendar?.options) {
+            const isNewRecord = !dbCalendar?.options
+            if (!isNewRecord) {
                 _.assign(dbCalendar.options, _.pick(options, ["daysFrom", "daysTo", "fresher"]))
                 options = dbCalendar.options
             } else {
@@ -196,6 +198,15 @@ export class Calendar {
             // Fetch cached calendar from storage (if it exists).
             cacheFileId = `${user.id}/${calendarId}.ics`
             const cachedFile = await storage.getFile(StorageBucket.Calendar, cacheFileId)
+
+            // Record expired but the file still exists? Use the date when the file was saved, so activities
+            // added since then will trigger an update. The creation date must be earlier than the update
+            // date, otherwise it would be considered a partial first build.
+            if (cachedFile && isNewRecord) {
+                const fileDate = dayjs(cachedFile.metadata?.timeCreated)
+                dbCalendar.dateUpdated = fileDate.toDate()
+                dbCalendar.dateCreated = fileDate.subtract(1, "day").toDate()
+            }
 
             // Set missing date created.
             if (!dbCalendar.dateCreated) {
@@ -222,7 +233,11 @@ export class Calendar {
                 const dateUpdated = dayjs(dbCalendar.dateUpdated)
                 const partialFirstBuild = !dateUpdated.isAfter(dbCalendar.dateCreated) && !dbCalendar.refresh
                 const minDateUpdated = dayjs().subtract(partialFirstBuild ? cacheDuration / 2 : cacheDuration, "seconds")
-                const shouldUpdate = dateUpdated.isBefore(minDateUpdated) && (onlyClubs || dateUpdated.isBefore(lastActivity))
+
+                // Club and gear events can change without new activities, so do not wait for one for too long.
+                const hasOtherEvents = options.clubs || options.gear
+                const isOutdated = hasOtherEvents && dateUpdated.isBefore(now.subtract(settings.calendar.maxUpdateIntervalDays, "days"))
+                const shouldUpdate = dateUpdated.isBefore(minDateUpdated) && (onlyClubs || isOutdated || dateUpdated.isBefore(lastActivity))
 
                 // Calendar needs to be refreshed? Set the flag for the next scheduled function.
                 if (shouldUpdate) {
