@@ -74,7 +74,7 @@ export class Maps {
                     reservoir: settings.locationiq.maxPerMinute,
                     reservoirRefreshAmount: settings.locationiq.maxPerMinute,
                     reservoirRefreshInterval: 1000 * 60,
-                    minTime: 500
+                    minTime: settings.locationiq.minTime
                 })
 
                 // Rate limiter events.

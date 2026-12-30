@@ -290,6 +290,7 @@
         // Maximum concurrent requests and requests per minute, per instance.
         "maxConcurrent": 2,
         "maxPerMinute": 60,
+        // Minimum interval between requests, in milliseconds.
         "minTime": 500
     },
     "mailer": {
