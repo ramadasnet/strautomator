@@ -199,13 +199,12 @@ export class Calendar {
             cacheFileId = `${user.id}/${calendarId}.ics`
             const cachedFile = await storage.getFile(StorageBucket.Calendar, cacheFileId)
 
-            // Record expired but the file still exists? Use the date when the file was saved, so activities
-            // added since then will trigger an update. The creation date must be earlier than the update
-            // date, otherwise it would be considered a partial first build.
+            // Record expired but the file still exists? Activities might have been added since the file was saved,
+            // so update it. The creation date must be earlier than the update date, otherwise it would be
+            // considered a partial first build.
             if (cachedFile && isNewRecord) {
-                const fileDate = dayjs(cachedFile.metadata?.timeCreated)
-                dbCalendar.dateUpdated = fileDate.toDate()
-                dbCalendar.dateCreated = fileDate.subtract(1, "day").toDate()
+                dbCalendar.dateCreated = now.subtract(1, "day").toDate()
+                dbCalendar.pendingUpdate = true
             }
 
             // Set missing date created.

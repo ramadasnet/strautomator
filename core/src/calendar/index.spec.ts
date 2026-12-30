@@ -59,11 +59,9 @@ const run = async () => {
 
     // Record expired, file still there.
     let result = await request(activities, 2, 10)
-    assert(result.pendingUpdate, "expired record is updated when there are activities newer than the file")
+    assert(result.pendingUpdate, "expired record is updated when the file still exists")
     assert(dayjs(result.dateUpdated).isAfter(result.dateCreated), "expired record is not considered a partial first build")
     assert(generated == 0, "expired record still returns the existing file right away")
-    result = await request(activities, 15, 10)
-    assert(!result.pendingUpdate, "expired record is not updated without newer activities")
 
     // First request, no record and no file.
     result = await request(activities, 2, null)
