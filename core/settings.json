@@ -144,7 +144,10 @@
         // Maximum number of items allowed per filter in the calendar (sports, club events, etc).
         "maxItemsPerFilter": 30,
         // Calendar events will cached if they're older than 30 days, by default.
-        "minAgeForCachingDays": 30
+        "minAgeForCachingDays": 30,
+        // Calendars with club or gear events are updated at least once every 7 days while
+        // being requested, even if the user has no new activities.
+        "maxUpdateIntervalDays": 7
     },
     "cookie": {
         "sessionName": "strautsession",
@@ -290,6 +293,7 @@
         // Maximum concurrent requests and requests per minute, per instance.
         "maxConcurrent": 2,
         "maxPerMinute": 60,
+        // Minimum interval between requests, in milliseconds.
         "minTime": 500
     },
     "mailer": {
@@ -649,7 +653,7 @@
         "buckets": {
             "ai": {"name": "strautomator-ai", "ttlDays": 90},
             "cache": {"name": "strautomator-cache", "ttlDays": 30},
-            "calendar": {"name": "bucket-calendar.strautomator.com", "ttlDays": 7},
+            "calendar": {"name": "bucket-calendar.strautomator.com", "ttlDays": 21},
             "gdpr": {"name": "bucket-gdpr.strautomator.com", "ttlDays": 2}
         },
         // Storage buckets are configured as CNAME in production.
