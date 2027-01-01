@@ -127,8 +127,10 @@ export interface UserPreferences {
     gearwearDelayDays?: number
     /** Enable alerts when a device is reporting low battery? */
     gearwearBatteryAlert?: number
-    /** Reset recipe counters every year? Set using the format MM-DD, or false to disable. */
+    /** Reset recipe counters every year? Set using the format MM-DD, or false to disable. Not used by recipes with their own reset schedule. */
     dateResetCounter?: string | false
+    /** Default timezone (IANA name), used for the recipe reset schedules. */
+    timezone?: string
     /** Preferred weather provider. */
     weatherProvider?: "tomorrow" | "openweathermap" | "visualcrossing" | "weatherapi" | "openmeteo"
     /** Weather temperature unit. */

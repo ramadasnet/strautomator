@@ -5,6 +5,7 @@ import {applyAltitudeStream, assignElevationUnit, toStravaActivity, toUserElevat
 import {UserData} from "../users/types"
 import stravaAthletes from "./athletes"
 import fitparser from "../fitparser"
+import {isValidTimezone} from "../recipes/counterreset"
 import api from "./api"
 import _ from "lodash"
 import logger from "anyhow"
@@ -108,6 +109,25 @@ export class StravaActivities {
         } catch (ex) {
             logger.error("Strava.getActivities", logHelper.user(user), logQuery, ex)
             throw ex
+        }
+    }
+
+    /**
+     * Get the timezone (IANA name) of the user's most recent activity, or null if it can't be found.
+     * @param user The user.
+     */
+    getTimezone = async (user: UserData): Promise<string | null> => {
+        try {
+            const data = await api.get(user.stravaTokens, "athlete/activities", {per_page: 1})
+
+            // Strava timezones are in the format "(GMT+01:00) Europe/Berlin".
+            const timezone = data?.[0]?.timezone?.split(") ").pop()
+            const valid = isValidTimezone(timezone)
+            logger.info("Strava.getTimezone", logHelper.user(user), valid ? timezone : "Not found")
+            return valid ? timezone : null
+        } catch (ex) {
+            logger.warn("Strava.getTimezone", logHelper.user(user), ex)
+            return null
         }
     }
 

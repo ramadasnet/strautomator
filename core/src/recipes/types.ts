@@ -3,6 +3,20 @@
 import {StravaSport} from "../strava/types"
 
 /**
+ * Automatic counter reset schedule, based on the user's default timezone.
+ */
+export interface RecipeCounterReset {
+    /** How often the counter should be reset. */
+    frequency: "weekly" | "monthly" | "yearly"
+    /** Weekly: day of the week, from 0 (Sunday) to 6 (Saturday). Defaults to 1 (Monday). */
+    weekday?: number
+    /** Monthly: day of the month, or the last day on shorter months. Defaults to 1. */
+    day?: number
+    /** Yearly: date using the format MM-DD, 02-29 becomes 02-28 on non-leap years. Defaults to 01-01. */
+    date?: string
+}
+
+/**
  * User's recipe definition.
  */
 export interface RecipeData {
@@ -26,8 +40,10 @@ export interface RecipeData {
     defaultFor?: StravaSport
     /** Which activity property to use when increasing the (optional) recipe data counter? If unset, will increment by 1. */
     counterProp?: string
-    /** Do not reset the counter automatically every year. */
+    /** Never reset the counter automatically, regardless of the recipe or account reset schedule. */
     counterNoReset?: boolean
+    /** Counter reset schedule for this recipe. If unset, the user's yearly reset preference applies. */
+    counterReset?: RecipeCounterReset
     /** Stop executing other automations if this one executes. */
     killSwitch?: boolean
     /** Is the recipe disabled? */
@@ -104,6 +120,12 @@ export interface RecipeStatsData {
     activityCount?: number
     /** Execution / custom data counter that can be used on activity data. */
     counter?: number
+    /** Start date (local, YYYY-MM-DD) of the last period handled by the recipe's own reset schedule. */
+    counterResetPeriod?: string
+    /** How much was added to the counter after a reset was due, but not executed yet. */
+    counterSinceReset?: number
+    /** When the counter should be reset next, only set for recipes with their own reset schedule. */
+    dateNextCounterReset?: Date
     /** Failed execution counter (gets reset if recipe executes successfully). */
     recentFailures?: number
     /** When was it last triggered. */

@@ -204,6 +204,8 @@ export interface StravaActivity {
     backlink?: boolean
     /** Activity counter (extra field used exclusively when replacing activity tags). */
     counter?: number
+    /** How much this activity adds to the recipe counter (internal use only). */
+    counterIncrement?: number
     /** Flag: is the activity part of a batch processing operation? */
     batch?: boolean
     /** Weather summary. */

@@ -3,6 +3,7 @@
 import {recipePropertyList, recipeActionList} from "./lists"
 import {RecipeAction, RecipeActionType, RecipeCondition, RecipeData, RecipeOperator, SharedRecipe} from "./types"
 import {generateId} from "./utils"
+import {getCounterReset, isValidTimezone, parseCounterReset} from "./counterreset"
 import * as actions from "./actions"
 import * as conditions from "./conditions"
 import {StravaActivity, StravaVisibility} from "../strava/types"
@@ -51,6 +52,12 @@ export class Recipes {
      * Export the generateId() helper.
      */
     generateId = generateId
+
+    /**
+     * Export the counter reset helpers.
+     */
+    getCounterReset = getCounterReset
+    isValidTimezone = isValidTimezone
 
     // INIT
     // --------------------------------------------------------------------------
@@ -122,13 +129,20 @@ export class Recipes {
             const recipeFields = Object.keys(recipe)
             const unknownFields = []
             for (let key of recipeFields) {
-                if (!["id", "sharedRecipeId", "title", "conditions", "actions", "order", "op", "samePropertyOp", "defaultFor", "counterProp", "counterNoReset", "killSwitch", "disabled"].includes(key)) {
+                if (!["id", "sharedRecipeId", "title", "conditions", "actions", "order", "op", "samePropertyOp", "defaultFor", "counterProp", "counterNoReset", "counterReset", "killSwitch", "disabled"].includes(key)) {
                     unknownFields.push(key)
                     delete recipe[key]
                 }
             }
             if (unknownFields.length > 0) {
                 logger.warn("Recipes.validate", logHelper.user(user), recipe.id, `Removing invalid unknown fields: ${unknownFields.join(", ")}`)
+            }
+
+            // Validate the counter reset schedule, if there's one.
+            if (recipe.counterReset) {
+                recipe.counterReset = parseCounterReset(recipe.counterReset)
+            } else {
+                delete recipe.counterReset
             }
 
             const ownRecipes = user.recipes || {}
@@ -372,6 +386,7 @@ export class Recipes {
         // Execute activity actions first.
         getTimeoutSignal()?.throwIfAborted()
         delete activity.counter
+        delete activity.counterIncrement
         try {
             let success = true
             for (let action of sortedActions) {
@@ -388,6 +403,7 @@ export class Recipes {
             return {nextRecipeIds: success ? links.map((link) => link.value) : []}
         } finally {
             delete activity.counter
+            delete activity.counterIncrement
         }
     }
 

@@ -240,6 +240,7 @@ export const replaceTagsAction = async (user: UserData, activity: StravaActivity
                 }
             }
             activity.counter = currentCounter + addCounter
+            activity.counterIncrement = addCounter
             activityToProcess.counter = activity.counter.toFixed(recipe.counterProp ? 1 : 0)
         }
 
