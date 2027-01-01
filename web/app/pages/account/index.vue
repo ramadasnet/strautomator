@@ -167,7 +167,9 @@
                     <v-divider class="mt-6 mb-4" />
                     <div class="mt-4">
                         <h3 class="mb-2">Yearly counter reset</h3>
-                        <div class="text-body-2">Do you want to have your automation counters automatically reset every year?</div>
+                        <div class="text-body-2">
+                            Do you want to have your automation counters automatically reset every year? This applies only to automations without their own reset schedule, which you can set when editing an automation that has a counter.
+                        </div>
                         <v-switch class="mt-2" title="Yearly automation counter reset" v-model="resetCounter" :label="resetCounter ? 'Yes, reset counters every year' : 'No, do not reset counters'"></v-switch>
                         <v-row no-gutters>
                             <v-col cols="12" md="3" v-if="resetCounter">
@@ -177,6 +179,20 @@
                                     </template>
                                     <v-date-picker v-model="dateResetCounterPicker" @update:model-value="dateMenu = false" :min="minDateReset" :max="maxDateReset" hide-header></v-date-picker>
                                 </v-menu>
+                            </v-col>
+                        </v-row>
+                    </div>
+
+                    <v-divider class="mt-6 mb-4" />
+                    <div class="mt-4">
+                        <h3 class="mb-2">Default timezone</h3>
+                        <div class="text-body-2">
+                            Automations with their own counter reset schedule are reset at midnight in this timezone.
+                            <template v-if="!timezone && browserTimezone">If you don't select one, we'll use {{ browserTimezone }} (from your browser) when you save a reset schedule.</template>
+                        </div>
+                        <v-row class="mt-4" no-gutters>
+                            <v-col cols="12" md="6">
+                                <v-autocomplete v-model="timezone" label="Timezone" :items="listTimezones" prepend-inner-icon="mdi-earth" variant="outlined" rounded density="compact"></v-autocomplete>
                             </v-col>
                         </v-row>
                     </div>
@@ -573,6 +589,7 @@ const initialGearwearDelayDays = preferences.gearwearDelayDays || 2
 const initialGearwearBatteryAlert = preferences.gearwearBatteryAlert || false
 const initialHashtag = preferences.activityHashtag || false
 const initialPrivacyMode = preferences.privacyMode || false
+const initialTimezone = preferences.timezone || null
 const initialNoSuffixes = preferences.noSuffixes || false
 const initialFtpAutoUpdate = preferences.ftpAutoUpdate || false
 const initialLanguage = preferences.language || "en"
@@ -640,6 +657,8 @@ const delayedProcessing = ref(initialDelayedProcessing)
 const gearwearDelayDays = ref(initialGearwearDelayDays)
 const gearwearBatteryAlert = ref(initialGearwearBatteryAlert)
 const activityHashtag = ref(initialHashtag)
+const timezone = ref<string | null>(initialTimezone)
+const browserTimezone = ref("")
 const noSuffixes = ref(initialNoSuffixes)
 const privacyMode = ref(initialPrivacyMode)
 const privacyDialog = ref(false)
@@ -696,6 +715,9 @@ const listLanguages = [
     {value: "se", title: "Svenska"},
     {value: "sk", title: "Slovenčina"}
 ]
+const listTimezones = _.uniq([initialTimezone, ...Intl.supportedValuesOf("timeZone"), "UTC"])
+    .filter(Boolean)
+    .sort()
 const mcpSessions = ref<any[]>([])
 const mcpRevoking = ref<string>(null)
 
@@ -748,6 +770,7 @@ watch(
         privacyMode,
         resetCounter,
         dateResetCounter,
+        timezone,
         aiEnabled,
         aiProvider
     ],
@@ -1055,7 +1078,8 @@ const savePreferences = async () => {
             language: language.value,
             aiEnabled: aiEnabled.value,
             aiProvider: aiProvider.value,
-            dateResetCounter: resetCounter.value ? arrDate.join("-") : false
+            dateResetCounter: resetCounter.value ? arrDate.join("-") : false,
+            timezone: timezone.value
         }
 
         store.setUserPreferences(data)
@@ -1101,6 +1125,7 @@ const loadData = async () => {
 }
 
 onMounted(() => {
+    browserTimezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (route.query.spotify) {
         refreshUser()
     }

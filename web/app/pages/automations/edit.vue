@@ -49,6 +49,10 @@
                                             <li>Conditions must have the following fields: "property", "operator" and "value".</li>
                                             <li>Actions must have the following fields: "type" and "value".</li>
                                             <li>A "friendlyValue" can be added to conditions and actions to describe what it does.</li>
+                                            <li>
+                                                To reset the counter automatically, set "counterReset" to an object with a "frequency": "weekly" (with "weekday", 0 for Sunday to 6 for Saturday), "monthly" (with "day", 1 to 31) or "yearly" (with
+                                                "date", as MM-DD).
+                                            </li>
                                         </ul>
                                         <p class="mt-2">Below you'll find a list of all available condition properties and actions.</p>
                                         <v-autocomplete
@@ -87,7 +91,9 @@
                                             <div class="text-subtitle-1" v-else>
                                                 Action: <span class="font-weight-bold">{{ jsonSpecsItem.text }}</span>
                                             </div>
-                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">Set "value" to the ID of another automation you own that does not have "defaultFor" set. Add one action per target, in the order you want them to run.</div>
+                                            <div v-if="jsonSpecsItem.value == 'Action: runAutomation'">
+                                                Set "value" to the ID of another automation you own that does not have "defaultFor" set. Add one action per target, in the order you want them to run.
+                                            </div>
                                             <v-select
                                                 v-if="jsonSpecsItem.value == 'defaultFor' || jsonSpecsItem.type == 'sportType'"
                                                 label="List of sport types"
@@ -255,13 +261,87 @@
                             <v-text-field v-model="recipeStats.counter" type="number" label="Current value" min="0" max="999999" density="compact" variant="outlined" rounded></v-text-field>
                         </v-col>
                     </v-row>
-                    <template v-if="user.preferences.dateResetCounter">
-                        <div class="mt-1">By default counters will auto reset every year on {{ $dayjs(user.preferences.dateResetCounter).format("MMM DD") }}, if you prefer you can disable it.</div>
-                        <div class="mt-1 text-caption">This setting affects only this counter!</div>
-                        <div class="mt-1 ml-n1">
-                            <v-checkbox v-model="recipe.counterNoReset" label="Please do not it reset yearly" title="Disable the counter auto reset" density="compact" color="primary" />
+                    <template v-if="!asJson">
+                        <v-row class="mt-2" no-gutters>
+                            <v-col :cols="mdAndUp ? 4 : 12" class="mr-md-4">
+                                <v-select
+                                    v-model="counterResetFrequency"
+                                    @update:model-value="hasChanges = true"
+                                    label="Automatic reset"
+                                    :items="counterResetFrequencies"
+                                    :disabled="!!recipe.counterNoReset"
+                                    item-title="text"
+                                    density="compact"
+                                    variant="outlined"
+                                    rounded
+                                ></v-select>
+                            </v-col>
+                            <v-col v-if="counterResetFrequency == 'weekly'" :cols="mdAndUp ? 3 : 12">
+                                <v-select
+                                    v-model="recipe.counterReset.weekday"
+                                    @update:model-value="hasChanges = true"
+                                    label="Day of the week"
+                                    :items="counterResetWeekdays"
+                                    :disabled="!!recipe.counterNoReset"
+                                    item-title="text"
+                                    density="compact"
+                                    variant="outlined"
+                                    rounded
+                                ></v-select>
+                            </v-col>
+                            <v-col v-else-if="counterResetFrequency == 'monthly'" :cols="mdAndUp ? 3 : 12">
+                                <v-select
+                                    v-model="recipe.counterReset.day"
+                                    @update:model-value="hasChanges = true"
+                                    label="Day of the month"
+                                    :items="_.range(1, 32)"
+                                    :disabled="!!recipe.counterNoReset"
+                                    density="compact"
+                                    variant="outlined"
+                                    rounded
+                                ></v-select>
+                            </v-col>
+                            <template v-else-if="counterResetFrequency == 'yearly'">
+                                <v-col :cols="mdAndUp ? 3 : 7" class="pr-2 pr-md-0 mr-md-4">
+                                    <v-select
+                                        v-model="counterResetMonth"
+                                        @update:model-value="hasChanges = true"
+                                        label="Month"
+                                        :items="counterResetMonths"
+                                        :disabled="!!recipe.counterNoReset"
+                                        item-title="text"
+                                        density="compact"
+                                        variant="outlined"
+                                        rounded
+                                    ></v-select>
+                                </v-col>
+                                <v-col :cols="mdAndUp ? 2 : 5">
+                                    <v-select
+                                        v-model="counterResetDay"
+                                        @update:model-value="hasChanges = true"
+                                        label="Day"
+                                        :items="_.range(1, daysInMonth(counterResetMonth) + 1)"
+                                        :disabled="!!recipe.counterNoReset"
+                                        density="compact"
+                                        variant="outlined"
+                                        rounded
+                                    ></v-select>
+                                </v-col>
+                            </template>
+                        </v-row>
+                        <div v-if="!recipe.counterNoReset" class="mt-1">
+                            <template v-if="counterResetFrequency">
+                                This counter resets at midnight, when the chosen day starts in your default timezone ({{ timezone }}). <template v-if="counterResetNote">{{ counterResetNote }}</template> The current value is kept until the next reset.
+                            </template>
+                            <template v-else-if="user.preferences.dateResetCounter">This counter resets every year on {{ $dayjs(user.preferences.dateResetCounter).format("MMM DD") }}, as set on your account.</template>
+                            <template v-else>This counter does not reset, as the yearly counter reset is disabled on your account.</template>
+                            <nuxt-link class="ml-1" to="/account" title="Go to my account">{{ counterResetFrequency ? "Change timezone" : "Change on my account" }}</nuxt-link>
                         </div>
                     </template>
+                    <div v-if="user.preferences.dateResetCounter || recipe.counterReset || recipe.counterNoReset" class="mt-1 ml-n1">
+                        <v-checkbox v-model="recipe.counterNoReset" label="Never reset this counter automatically" title="Disable the counter auto reset" density="compact" color="primary" />
+                    </div>
+                    <div v-else class="mb-4"></div>
                 </v-card-text>
             </v-card>
             <div class="mt-6">
@@ -334,11 +414,7 @@ const reloadPage = (e: Event) => {
     }
 }
 const JsonEditorLoadError = defineComponent({
-    render: () =>
-        h("div", {class: "text-error pa-4"}, [
-            "The JSON editor could not be loaded. ",
-            h("a", {href: "#", class: "text-error", onClick: reloadPage}, "Reload the page")
-        ])
+    render: () => h("div", {class: "text-error pa-4"}, ["The JSON editor could not be loaded. ", h("a", {href: "#", class: "text-error", onClick: reloadPage}, "Reload the page")])
 })
 const JsonEditorVue = defineAsyncComponent({
     loader: () => import("json-editor-vue"),
@@ -372,6 +448,14 @@ const counterProps = [
     {text: "Any segment PR count", value: "segments.pr"},
     {text: "Any segment KOM count", value: "segments.kom"}
 ]
+const counterResetFrequencies = [
+    {text: "Use my account setting", value: null},
+    {text: "Every week", value: "weekly"},
+    {text: "Every month", value: "monthly"},
+    {text: "Every year", value: "yearly"}
+]
+const counterResetWeekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((text, value) => ({text, value}))
+const counterResetMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((text, index) => ({text, value: index + 1}))
 const counterSegmentIds = ref<string[]>([])
 const counterSegmentValidationAttempted = ref(false)
 const currentCounter = ref<any>(0)
@@ -394,6 +478,30 @@ const sharedRecipe = ref<any>(null)
 const overMaxRecipes = computed(() => (!user.value ? false : !user.value.isPro && Object.keys(user.value.recipes).length > store.freePlanDetails.maxRecipes))
 const hasCounter = computed(() => (recipe.value ? _.find(recipe.value.actions, (action: any) => _.isString(action.value) && action.value.includes("${counter}")) : false))
 const changedCounter = computed(() => recipeStats.value.counter != currentCounter.value)
+const timezone = computed(() => user.value?.preferences?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone)
+const counterResetFrequency = computed({
+    get: () => recipe.value?.counterReset?.frequency || null,
+    set: (frequency: string | null) => {
+        if (frequency == "weekly") recipe.value.counterReset = {frequency, weekday: 1}
+        else if (frequency == "monthly") recipe.value.counterReset = {frequency, day: 1}
+        else if (frequency == "yearly") recipe.value.counterReset = {frequency, date: "01-01"}
+        else delete recipe.value.counterReset
+    }
+})
+const counterResetMonth = computed({
+    get: () => parseInt(recipe.value.counterReset.date?.split("-")[0]) || 1,
+    set: (month: number) => setCounterResetDate(month, Math.min(counterResetDay.value, daysInMonth(month)))
+})
+const counterResetDay = computed({
+    get: () => parseInt(recipe.value.counterReset.date?.split("-")[1]) || 1,
+    set: (day: number) => setCounterResetDate(counterResetMonth.value, day)
+})
+const counterResetNote = computed(() => {
+    const reset = recipe.value?.counterReset
+    if (reset?.frequency == "monthly" && reset.day > 28) return "On shorter months, it resets on the last day of the month."
+    if (reset?.frequency == "yearly" && reset.date == "02-29") return "If it's not a leap year, it resets on February 28."
+    return null
+})
 const counterSegmentErrors = computed(() => (counterSegmentValidationAttempted.value && counterProp.value == "segments" && !getCounterProp() ? ["Add at least one segment ID"] : []))
 const groupedConditions = computed(() => {
     if (!recipe.value || !recipe.value.conditions || recipe.value.conditions.length == 0) return null
@@ -470,6 +578,11 @@ const updateJson = () => {
                 if (parsedJson.counterNoReset) {
                     recipe.value.counterNoReset = parsedJson.counterNoReset
                 }
+                if (parsedJson.counterReset) {
+                    recipe.value.counterReset = parsedJson.counterReset
+                } else {
+                    delete recipe.value.counterReset
+                }
             }
         } else {
             const nextJson: any = {}
@@ -492,6 +605,9 @@ const updateJson = () => {
             }
             if (recipe.value.counterNoReset) {
                 nextJson.counterNoReset = recipe.value.counterNoReset
+            }
+            if (recipe.value.counterReset) {
+                nextJson.counterReset = _.cloneDeep(recipe.value.counterReset)
             }
 
             jsonData.value = nextJson
@@ -621,6 +737,12 @@ const save = async () => {
             if (!recipe.value.counterProp) delete recipe.value.counterProp
             if (!recipe.value.counterNoReset) delete recipe.value.counterNoReset
 
+            // Reset schedules depend on the user's timezone, so save the one from the browser if there's none yet.
+            if (recipe.value.counterReset && !user.value.preferences.timezone) {
+                const preferences = await api(`/api/users/${user.value.id}/preferences`, {method: "POST", body: {timezone: timezone.value}})
+                store.setUserPreferences(preferences)
+            }
+
             const saveMode = asJson.value ? "json" : "form"
             const url = `/api/users/${user.value.id}/recipes`
             const recipeData: any = await api(url, {method: "POST", body: recipe.value})
@@ -672,6 +794,14 @@ const setCounter = async () => {
     } catch (ex) {
         webError("AutomationEdit.setCounter", ex)
     }
+}
+
+/** Number of days in a month, including Feb 29. */
+const daysInMonth = (month: number) => new Date(2000, month, 0).getDate()
+
+/** Set the yearly counter reset date, using the format MM-DD. */
+const setCounterResetDate = (month: number, day: number) => {
+    recipe.value.counterReset.date = [month, day].map((value) => value.toString().padStart(2, "0")).join("-")
 }
 
 /** Return the persisted counter setting from the form state. */

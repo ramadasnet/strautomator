@@ -17,7 +17,14 @@
 
                     <h2 class="mb-2">3. Review your automation</h2>
                     <v-img class="mb-2" src="/images/feature/counter-automation.png"></v-img>
-                    <div class="mb-2">Review the automation conditions and actions, save, and you're good to go! Also note that you if you're using a counter, you can change its current value at any time.</div>
+                    <div class="mb-8">Review the automation conditions and actions, save, and you're good to go! Also note that if you're using a counter, you can change its current value at any time.</div>
+
+                    <h2 class="mb-2">4. Reset it every week, month or year</h2>
+                    <v-img class="mb-2" src="/images/feature/counter-reset.png"></v-img>
+                    <div class="mb-2">
+                        Want to count the distance of the current week, or your rides of the month? Edit the automation and choose when its counter should reset: weekly, monthly or yearly, on the day you want. It happens at midnight in your default
+                        timezone. Automations without their own schedule use the yearly reset from your account, if enabled.
+                    </div>
                 </div>
             </v-card-text>
         </v-card>
