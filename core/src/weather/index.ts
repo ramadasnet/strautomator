@@ -203,7 +203,6 @@ export class Weather {
 
         let result: WeatherSummary
         let providerModule: WeatherProvider
-        let isDefaultProvider: boolean = false
 
         const user = options.user
         const preferences = user.preferences
@@ -212,19 +211,14 @@ export class Weather {
         const hours = utcNow.diff(utcDate, "hours")
 
         // Get provider from parameter, then preferences, finally the default from settings.
-        if (!options.provider) {
-            const defaultProvider = user.isPro ? _.sample(settings.weather.defaultProviders.pro) : _.sample(settings.weather.defaultProviders.free)
-            options.provider = preferences && preferences.weatherProvider ? preferences.weatherProvider : defaultProvider
-            isDefaultProvider = true
-        }
+        const isExplicitProvider = !!options.provider
+        const selectedProvider = options.provider || preferences?.weatherProvider
+        options.provider = selectedProvider || _.sample(user.isPro ? settings.weather.defaultProviders.pro : settings.weather.defaultProviders.free)
 
-        // Look on cache first. Cache is rounded to 5 minutes.
+        // Look on cache first. Cache is rounded to 5 minutes. Users with a selected provider get only
+        // the results from that provider, otherwise use the latest result from any provider.
         const cacheId = `${options.coordinates.join("-")}-${Math.round(options.dDate.valueOf() / 1000 / 300)}${options.aqi ? "-aqi" : ""}`
-        const cached: WeatherSummary = cache.get(`weather`, cacheId)
-        if (cached && (isDefaultProvider || cached.provider == options.provider)) {
-            logger.info("Weather.getLocationWeather.fromCache", userLog, coordinatesLog, dateLog, cached.provider, `${cached.temperature} - ${cached.summary}`)
-            return cached
-        }
+        let cached: WeatherSummary = cache.get(`weather`, selectedProvider ? `${cacheId}-${selectedProvider}` : cacheId)
 
         // Get providers that accept the given date and are under the daily usage quota.
         const availableProviders = this.providers.filter((p) => {
@@ -233,6 +227,15 @@ export class Weather {
             if (p.disabledTillDate && utcNow.isBefore(p.disabledTillDate)) return false
             return p.stats.requestCount < settings.weather[p.name].rateLimit.perDay || utcNow.diff(p.stats.lastRequest, "hours") > 16
         })
+
+        // Preferred provider can't be used right now? The weather would come from another provider anyway, so accept any cached result.
+        if (!cached && !isExplicitProvider && !_.some(availableProviders, {name: options.provider})) {
+            cached = cache.get(`weather`, cacheId)
+        }
+        if (cached) {
+            logger.info("Weather.getLocationWeather.fromCache", userLog, coordinatesLog, dateLog, cached.provider, `${cached.temperature} - ${cached.summary}`)
+            return cached
+        }
 
         // No providers available at the moment? Stop here.
         if (availableProviders.length == 0) {
@@ -324,7 +327,8 @@ export class Weather {
             logger.error("Weather.getLocationWeather", userLog, coordinatesLog, dateLog, ex)
         }
 
-        // Save to cache and return weather results.
+        // Save to cache (by the provider that returned the data, and as the latest result) and return weather results.
+        cache.set(`weather`, `${cacheId}-${result.provider}`, result)
         cache.set(`weather`, cacheId, result)
         logger.info("Weather.getLocationWeather", userLog, coordinatesLog, dateLog, result.provider, `${result.temperature} - ${result.summary}`)
 
