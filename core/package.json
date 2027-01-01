@@ -58,9 +58,5 @@
         "arrowParens": "always",
         "bracketSpacing": false,
         "printWidth": 250
-    },
-    "nyc": {
-        "reporter": "lcov",
-        "temp-dir": "./coverage"
     }
 }

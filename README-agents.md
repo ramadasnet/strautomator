@@ -17,7 +17,6 @@ Automations for Strava activities (recipes, GearWear mileage, FTP updates, calen
 
 - first setup: `cd core && npm install` — `prepare` compiles `src` → `lib`
 - web dev: `cd web && make dev` — copies core `settings*.json` + `lib/` into `node_modules/strautomator-core`, then `nuxt dev` :3000 with `STRAUTOMATOR_CRON=true`
-- web test: `cd web && npm test` — tsx specs in `server/mcp/*.spec.ts` (only these tests exist)
 - build module: `make build` inside `core|web|functions` (tsc / nuxt build)
 - functions locally: `cd functions && make build && NODE_ENV=development node -e "require('./index.js').hourlyTasks().then(() => process.exit(0))"`
 - settings: `make encrypt`/`make decrypt` (setmeup on `settings.secret.json`) inside `web/` and `functions/`
