@@ -78,7 +78,7 @@ const tools: ToolDef[] = [
     {
         name: "list_automations",
         description:
-            "List the user's automations as an object keyed by automation id, or an empty object when there are none. Each automation has title, conditions and actions, plus optional op, samePropertyOp, order, defaultFor, counterProp, counterNoReset, killSwitch and disabled. Use an id from this list when updating, deleting or reading stats. Call get_automation_schema to interpret condition properties and action types.",
+            "List the user's automations as an object keyed by automation id, or an empty object when there are none. Each automation has title, conditions and actions, plus optional op, samePropertyOp, order, defaultFor, counterProp, counterNoReset, counterReset, killSwitch and disabled. Use an id from this list when updating, deleting or reading stats. Call get_automation_schema to interpret condition properties and action types.",
         inputSchema: {type: "object", properties: {}, additionalProperties: false},
         handler: async (user) => {
             const result = await getPublicUser(user)
@@ -146,7 +146,20 @@ const tools: ToolDef[] = [
                 killSwitch: {type: "boolean", description: "When true, other automations are skipped after this one and its chain finish."},
                 disabled: {type: "boolean", description: "When true, the automation is saved but not executed."},
                 counterProp: {type: "string", description: "Activity property added to this automation's counter on each run. Omit to increment the counter by 1."},
-                counterNoReset: {type: "boolean", description: "When true, the counter is not reset at the start of each year."}
+                counterNoReset: {type: "boolean", description: "When true, the counter is never reset automatically, even if counterReset is set."},
+                counterReset: {
+                    type: "object",
+                    description:
+                        "Schedule to reset this automation's counter to 0. It replaces the account-wide yearly reset for this automation. When omitted, the counter resets yearly on the dateResetCounter account preference, or never if that is not set. Resets happen at midnight, when the chosen day starts in the user's default timezone (the timezone preference returned by get_account). A new or changed schedule starts with its next period, so the current value is kept until then.",
+                    properties: {
+                        frequency: {type: "string", enum: ["weekly", "monthly", "yearly"], description: "How often the counter resets."},
+                        weekday: {type: "integer", minimum: 0, maximum: 6, description: "Weekly only. Day of the week, from 0 (Sunday) to 6 (Saturday). Defaults to 1 (Monday)."},
+                        day: {type: "integer", minimum: 1, maximum: 31, description: "Monthly only. Day of the month. Shorter months use their last day. Defaults to 1."},
+                        date: {type: "string", description: "Yearly only. Date in the format MM-DD. 02-29 becomes 02-28 when it is not a leap year. Defaults to 01-01."}
+                    },
+                    required: ["frequency"],
+                    additionalProperties: false
+                }
             },
             required: ["title", "actions"],
             additionalProperties: false

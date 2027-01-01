@@ -75,6 +75,9 @@ export const upsertUserRecipe = async (user: UserData, recipeInput: any, method:
         throw Object.assign(new Error(`Recipe ${id} not found`), {status: 404})
     }
 
+    // Current reset schedule, before the recipe is changed.
+    const previousReset = recipes.getCounterReset(user.recipes[id])
+
     const asJson = recipe ? recipe["asJson"] || false : false
     if (asJson) {
         delete recipe["asJson"]
@@ -122,6 +125,18 @@ export const upsertUserRecipe = async (user: UserData, recipeInput: any, method:
         } else {
             throw Object.assign(new Error(`Invalid method for recipe ${id}`), {status: 405})
         }
+    }
+
+    // Set or clear the next counter reset. This is done before saving the user, so if it fails the recipe
+    // is not saved with a schedule that never runs.
+    const counterReset = method == "DELETE" ? null : recipes.getCounterReset(recipe)
+    if (counterReset || previousReset) {
+        // The website saves the browser's timezone first, so this is mostly for automations created via MCP.
+        if (counterReset && !user.preferences.timezone) {
+            const timezone = await strava.activities.getTimezone(user)
+            if (timezone) user.preferences.timezone = timezone
+        }
+        await recipes.stats.scheduleCounterReset(user, recipe.id, counterReset ? recipe : null, !_.isEqual(counterReset, previousReset))
     }
 
     if (user.suspended) {

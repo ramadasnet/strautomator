@@ -1,6 +1,6 @@
 // Strautomator API: Update user preferences
 
-import {logHelper, strava, users} from "strautomator-core"
+import {logHelper, recipes, strava, users} from "strautomator-core"
 import type {UserData, UserPreferences} from "strautomator-core"
 import {FieldValue} from "@google-cloud/firestore"
 import {defineEventHandler} from "nuxt/server"
@@ -101,6 +101,10 @@ export default defineEventHandler(async (event) => {
             setOrDelete("dateResetCounter", false)
         }
 
+        if (preferenceChanged("timezone") && recipes.isValidTimezone(body.timezone)) {
+            preferences.timezone = body.timezone
+        }
+
         if (preferenceChanged("noSuffixes")) {
             setOrDelete("noSuffixes", false, true)
         }
@@ -159,11 +163,20 @@ export default defineEventHandler(async (event) => {
 
         if (!user.preferences.privacyMode && preferences.privacyMode) {
             users.anonymize(data)
-        } else if (user.preferences.privacyMode && !preferences.privacyMode) {
+        } else if (user.preferences.privacyMode && !privacyMode) {
             user.profile = await strava.athletes.getAthlete(user.stravaTokens)
         }
 
         await users.update(data)
+
+        // Timezone changed? Move the next counter resets to the new midnight. Failures are logged by the core and
+        // fixed when the reset is due, so these should not fail the request.
+        if (preferences.timezone) {
+            const updatedUser = {...user, preferences: {...user.preferences, timezone: preferences.timezone}}
+            const scheduled = Object.values(user.recipes || {}).filter((recipe) => recipes.getCounterReset(recipe))
+            await Promise.allSettled(scheduled.map((recipe) => recipes.stats.scheduleCounterReset(updatedUser, recipe.id, recipe)))
+        }
+
         return renderJson(event, preferences)
     } catch (ex) {
         return renderError(event, ex, 400)
