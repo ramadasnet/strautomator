@@ -35,7 +35,7 @@ This is a monorepo with 4 main modules:
 
 - The **core** is never deployed by itself. The web and functions depend on it as a local npm package (`file:../core`), so a change in the core is shipped together with both.
 - The **web** handles everything user-facing: the Strava login, the dashboard, the API, and the Strava webhooks that trigger the automations when new activities are uploaded.
-- The **functions** run on a schedule (hourly, daily, weekly, monthly and on weekends), triggered by Cloud Scheduler via Pub/Sub topics.
+- The **functions** run on a schedule (every 15 minutes, hourly, daily, weekly, monthly and on weekends), triggered by Cloud Scheduler via Pub/Sub topics.
 - The database is always **Google Cloud Firestore**, so a Google Cloud project is required even if you host the web somewhere else.
 - Settings are handled by [SetMeUp](https://github.com/igoramadas/setmeup): default settings are in the repo, while secrets live in a git-ignored `settings.secret.json` (or in a GCS bucket in production).
 
@@ -75,7 +75,7 @@ make build
 NODE_ENV=development node -e "require('./index.js').hourlyTasks().then(() => process.exit(0))"
 ```
 
-Replace `hourlyTasks` with `dailyTasks`, `weeklyTasks`, `monthlyTasks` or `weekendMaintenance` to run the other tasks.
+Replace `hourlyTasks` with `quarterHourlyTasks`, `dailyTasks`, `weeklyTasks`, `monthlyTasks` or `weekendMaintenance` to run the other tasks.
 
 When you change the core, run `make build` on the `core` folder. The `make dev` of the web and functions copy the freshly compiled core before starting.
 

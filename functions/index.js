@@ -39,9 +39,19 @@ const updateCounters = async () => {
     }
 }
 
+// Quarter-hourly tasks wrapper. Every timezone has its midnight at a multiple of 15 minutes.
+exports.quarterHourlyTasks = async () => {
+    await startupCheck(["recipes", "users"])
+    await users.resetScheduledCounters()
+    return
+}
+
 // Hourly tasks wrapper.
 exports.hourlyTasks = async () => {
-    await startupCheck(["calendar", "komoot", "mailer", "maps", "strava", "subscriptions", "users", "weather"])
+    await startupCheck(["calendar", "komoot", "mailer", "maps", "recipes", "strava", "subscriptions", "users", "weather"])
+
+    // Safety net in case the quarter-hourly tasks are failing or not scheduled. Counters are never reset twice.
+    await users.resetScheduledCounters()
 
     try {
         await strava.setupWebhook()
@@ -57,12 +67,14 @@ exports.hourlyTasks = async () => {
 exports.dailyTasks = async () => {
     await startupCheck(["calendar", "gearwear", "komoot", "mailer", "notifications", "recipes", "strava", "subscriptions", "users"])
 
+    // Executed first, as the yearly reset depends on the current date and would be lost if another task fails.
+    await users.resetRecipeCounters()
+
     try {
         await gearwear.processRecentActivities()
         await strava.cleanupQueuedActivities()
         await strava.cleanupCache()
         await strava.apiCheckStatus()
-        await users.resetRecipeCounters()
         await subscriptions.checkExpiring()
         await spotify.checkSpotify()
     } catch (ex) {

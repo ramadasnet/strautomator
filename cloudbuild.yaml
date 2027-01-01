@@ -125,6 +125,7 @@ steps:
                       || { echo "FAILED to deploy $$1"; cat "/workspace/.deploy-$$1.log"; return 1; }
               }
               pids=""
+              deploy quarter-hourly-tasks quarter-hourly-tasks quarterHourlyTasks 512MB & pids="$$pids $$!"
               deploy hourly-tasks hourly-tasks hourlyTasks 512MB & pids="$$pids $$!"
               deploy daily-tasks daily-tasks dailyTasks 512MB & pids="$$pids $$!"
               deploy weekly-tasks weekly-tasks weeklyTasks 512MB & pids="$$pids $$!"

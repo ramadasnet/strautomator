@@ -217,7 +217,8 @@ export const deleteArchivedStats = async (): Promise<any> => {
 }
 
 /**
- * Reset recipe counters for users that have enabled this option.
+ * Reset recipe counters for users that have enabled the yearly reset on their account.
+ * Recipes with their own reset schedule are skipped, see resetScheduledCounters().
  */
 export const resetRecipeCounters = async () => {
     logger.info("F.Users.resetRecipeCounters.start")
@@ -228,7 +229,7 @@ export const resetRecipeCounters = async () => {
 
         // Iterate users and reset the recipe counters for each one of them.
         for (let user of users) {
-            const recipes = Object.values(user.recipes).filter((r) => !r.counterNoReset)
+            const recipes = Object.values(user.recipes || {}).filter((r) => !r.counterNoReset && !r.counterReset)
 
             for (let recipe of recipes) {
                 await core.recipes.stats.setCounter(user, recipe, 0)
@@ -236,6 +237,40 @@ export const resetRecipeCounters = async () => {
         }
     } catch (ex) {
         logger.error("F.Users.resetRecipeCounters", ex)
+    }
+}
+
+/**
+ * Reset recipe counters that have their own reset schedule, at the start of the day on the user's timezone.
+ * Only the recipe stats with a reset due are read. If it fails, the reset is retried on the next run.
+ */
+export const resetScheduledCounters = async () => {
+    logger.info("F.Users.resetScheduledCounters.start")
+
+    try {
+        let count = 0
+
+        for await (const dueStats of core.recipes.stats.getDueCounterResets()) {
+            for (const [userId, userStats] of Object.entries(_.groupBy(dueStats, "userId"))) {
+                try {
+                    const user = await core.users.getById(userId)
+
+                    for (let stats of userStats) {
+                        try {
+                            if (await core.recipes.stats.executeCounterReset(user, stats)) count++
+                        } catch (statsEx) {
+                            logger.error("F.Users.resetScheduledCounters", core.logHelper.user(user), `Recipe stats ${stats.id}`, statsEx)
+                        }
+                    }
+                } catch (userEx) {
+                    logger.error("F.Users.resetScheduledCounters", `User ${userId}`, userEx)
+                }
+            }
+        }
+
+        logger.info("F.Users.resetScheduledCounters", `${count} counters were reset`)
+    } catch (ex) {
+        logger.error("F.Users.resetScheduledCounters", ex)
     }
 }
 

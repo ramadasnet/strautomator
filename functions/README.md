@@ -8,15 +8,33 @@ They run in production via Google Cloud Functions (1st gen) triggered by Pub/Sub
 
 The [index.js](index.js) exports one entry point per schedule:
 
-| Entry point          | Pub/Sub topic         | Schedule (Europe/Berlin) | Main tasks                                                                              |
-| -------------------- | --------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| `hourlyTasks`        | `hourly-tasks`        | Every hour               | Strava webhook registration, regenerate calendars, check the Strava API status.         |
-| `dailyTasks`         | `daily-tasks`         | Daily at 22:00           | GearWear processing, Strava cache cleanup, recipe counters, Spotify expiry.             |
-| `weeklyTasks`        | `weekly-tasks`        | Wednesdays at 20:00      | Athlete performance processing, non-active subscriptions, usage counters.               |
-| `monthlyTasks`       | `monthly-tasks`       | On the 15th at 06:00     | Email reminders, idle GearWear, archived stats, Paddle / GitHub / PayPal subscriptions. |
-| `weekendMaintenance` | `weekend-maintenance` | Sundays at 10:00         | Old activities and idle users cleanup, fitness levels, Spotify / Garmin / Wahoo tokens. |
+| Entry point          | Pub/Sub topic          | Schedule (Europe/Berlin) | Main tasks                                                                                                              |
+| -------------------- | ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `quarterHourlyTasks` | `quarter-hourly-tasks` | Every 15 minutes         | Recipe counters with their own reset schedule.                                                                          |
+| `hourlyTasks`        | `hourly-tasks`         | Every hour               | Scheduled recipe counters (safety net), Strava webhook registration, regenerate calendars, check the Strava API status. |
+| `dailyTasks`         | `daily-tasks`          | Daily at 22:00           | Yearly recipe counters, GearWear processing, Strava cache cleanup, Spotify expiry.                                      |
+| `weeklyTasks`        | `weekly-tasks`         | Wednesdays at 20:00      | Athlete performance processing, non-active subscriptions, usage counters.                                               |
+| `monthlyTasks`       | `monthly-tasks`        | On the 15th at 06:00     | Email reminders, idle GearWear, archived stats, Paddle / GitHub / PayPal subscriptions.                                 |
+| `weekendMaintenance` | `weekend-maintenance`  | Sundays at 10:00         | Old activities and idle users cleanup, fitness levels, Spotify / Garmin / Wahoo tokens.                                 |
 
 Each entry point starts the core with only the modules it needs.
+
+### Recipe counter resets
+
+Recipes can have their own reset schedule (weekly, monthly or yearly), executed at midnight on the user's default timezone. The date of the next reset is saved on the recipe stats (`dateNextCounterReset`), so each run only reads the counters with a reset due. Runs can be late, repeated or executed at the same time: a counter is reset once per period, and missed resets are executed on the next run.
+
+Timezones have their midnight at a multiple of 15 minutes (ie. 18:30 UTC in India, 18:15 UTC in Nepal), hence the `quarterHourlyTasks`. If these are not scheduled, the `hourlyTasks` still reset the counters, but up to 1 hour late.
+
+Deploying a function does not create its Cloud Scheduler job. To create the one for the `quarterHourlyTasks`, using the same location as the existing jobs:
+
+```sh
+gcloud scheduler jobs create pubsub quarter-hourly-tasks \
+    --location=LOCATION \
+    --schedule="*/15 * * * *" \
+    --time-zone="Europe/Berlin" \
+    --topic=quarter-hourly-tasks \
+    --message-body=run
+```
 
 ## Local testing
 

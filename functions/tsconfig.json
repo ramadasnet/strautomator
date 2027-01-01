@@ -15,5 +15,5 @@
             "strautomator-core": ["../core/", "./node_modules/strautomator-core/"]
         }
     },
-    "exclude": ["node_modules/", "lib/", "github/"]
+    "exclude": ["node_modules/", "lib/", "github/", "src/**/*.spec.ts"]
 }
