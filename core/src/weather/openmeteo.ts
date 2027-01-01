@@ -51,8 +51,7 @@ export class OpenMeteo implements WeatherProvider {
             const baseUrl = settings.weather.openmeteo.baseUrl
             const dateFormat = utcDate.format("YYYY-MM-DD")
             const daysQuery = isFuture ? `start_date=${dateFormat}&end_date=${dateFormat}` : `past_days=${utcNow.dayOfYear() - utcNow.subtract(diffHours, "hours").dayOfYear()}`
-            const currentQuery = diffHours < 1 ? "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m" : ""
-            const weatherUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&wind_speed_unit=ms&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m${currentQuery}`
+            const weatherUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&wind_speed_unit=ms&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m`
 
             // Fetch weather data.
             logger.debug("OpenMeteo.getWeather", weatherUrl)
@@ -89,7 +88,7 @@ export class OpenMeteo implements WeatherProvider {
 
             const baseUrl = settings.weather.openmeteo.aqiBaseUrl
             const daysQuery = isFuture ? "forecast_days=7" : `past_days=${utcNow.dayOfYear() - utcNow.subtract(diffHours, "hours").dayOfYear()}`
-            const aqiUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&current=european_aqi,us_aqi&hourly=european_aqi,us_aqi`
+            const aqiUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&hourly=european_aqi,us_aqi`
 
             // Fetch air quality data.
             logger.debug("OpenMeteo.getAirQuality", aqiUrl)
@@ -113,6 +112,22 @@ export class OpenMeteo implements WeatherProvider {
     }
 
     /**
+     * Get the index of the target hour on the hourly data. If the exact hour is missing,
+     * use the previous hour, and then the next hour. Returns -1 if none was found.
+     * @param times List of hours (UTC) returned by Open-Meteo.
+     * @param dDate The date (as a DayJS object).
+     * @param roundTo Round to the previous or next hour?
+     */
+    private getHourlyIndex = (times: string[], dDate: dayjs.Dayjs, roundTo?: WeatherRoundTo): number => {
+        const utcDate = dDate.utc()
+        const hour = utcDate.minute() > 30 && roundTo == WeatherRoundTo.NextHour ? utcDate.hour() + 1 : utcDate.hour()
+        const targetDate = utcDate.hour(hour).minute(0)
+        const candidates = [targetDate, targetDate.subtract(1, "hour"), targetDate.add(1, "hour")].map((d) => d.format("YYYY-MM-DDTHH:mm"))
+
+        return times.indexOf(candidates.find((c) => times.includes(c)))
+    }
+
+    /**
      * Transform data from the Open-Meteo API to a WeatherSummary.
      * @param rawData Raw data from Open-Meteo.
      * @param coordinates Array with latitude and longitude.
@@ -123,14 +138,7 @@ export class OpenMeteo implements WeatherProvider {
         if (!rawData || !rawData.hourly) return null
         let data = rawData
 
-        const utcDate = dDate.utc()
-        const hour = utcDate.minute() > 30 && roundTo == WeatherRoundTo.NextHour ? utcDate.hour() + 1 : utcDate.hour()
-        const targetDate = utcDate.hour(hour).minute(0)
-        const dateFormat = "YYYY-MM-DDTHH:mm"
-        const exactDateFormat = targetDate.format(dateFormat)
-        const previousDateFormat = targetDate.hour(hour - 1).format(dateFormat)
-        const nextDateFormat = targetDate.hour(hour + 1).format(dateFormat)
-        const index = data.hourly.time.findIndex((h) => h == exactDateFormat || h == previousDateFormat || h == nextDateFormat)
+        const index = this.getHourlyIndex(data.hourly.time, dDate, roundTo)
 
         // No valid hourly index found? Stop here.
         if (index == -1) return null
@@ -145,7 +153,7 @@ export class OpenMeteo implements WeatherProvider {
             pressure: (data.hourly.surface_pressure || data.hourly.pressure_msl)?.at(index),
             windSpeed: data.hourly.wind_speed_10m?.at(index),
             windGust: data.hourly.wind_gusts_10m?.at(index),
-            windDirection: data.hourly.wind_gusts_10m?.at(index),
+            windDirection: data.hourly.wind_direction_10m?.at(index),
             cloudCover: data.hourly.cloud_cover?.at(index),
             extraData: {
                 timeOfDay: getSuntimes(coordinates, dDate).timeOfDay,
@@ -166,14 +174,7 @@ export class OpenMeteo implements WeatherProvider {
         if (!rawData || !rawData.hourly) return null
         let data = rawData
 
-        const utcDate = dDate.utc()
-        const hour = utcDate.minute() > 30 && roundTo == WeatherRoundTo.NextHour ? utcDate.hour() + 1 : utcDate.hour()
-        const targetDate = utcDate.hour(hour).minute(0)
-        const dateFormat = "YYYY-MM-DDTHH:mm"
-        const exactDateFormat = targetDate.format(dateFormat)
-        const previousDateFormat = targetDate.hour(hour - 1).format(dateFormat)
-        const nextDateFormat = targetDate.hour(hour + 1).format(dateFormat)
-        const index = data.hourly.time.findIndex((h) => h == exactDateFormat || h == previousDateFormat || h == nextDateFormat)
+        const index = this.getHourlyIndex(data.hourly.time, dDate, roundTo)
 
         // No valid hourly index found? Stop here.
         if (index == -1) return null
