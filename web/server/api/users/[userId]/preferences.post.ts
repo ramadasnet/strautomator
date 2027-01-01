@@ -172,9 +172,8 @@ export default defineEventHandler(async (event) => {
         // Timezone changed? Move the next counter resets to the new midnight. Failures are logged by the core and
         // fixed when the reset is due, so these should not fail the request.
         if (preferences.timezone) {
-            const updatedUser = {...user, preferences: {...user.preferences, timezone: preferences.timezone}}
             const scheduled = Object.values(user.recipes || {}).filter((recipe) => recipes.getCounterReset(recipe))
-            await Promise.allSettled(scheduled.map((recipe) => recipes.stats.scheduleCounterReset(updatedUser, recipe.id, recipe)))
+            await Promise.allSettled(scheduled.map((recipe) => recipes.stats.scheduleCounterReset(user.id, recipe.id)))
         }
 
         return renderJson(event, preferences)

@@ -23,7 +23,7 @@
                     <v-img class="mb-2" src="/images/feature/counter-reset.png"></v-img>
                     <div class="mb-2">
                         Want to count the distance of the current week, or your rides of the month? Edit the automation and choose when its counter should reset: weekly, monthly or yearly, on the day you want. It happens at midnight in your default
-                        timezone. Automations without their own schedule use the yearly reset from your account, if enabled.
+                        timezone. Automations without their own schedule use the yearly reset from your account, if enabled, and you can also choose to never reset a counter.
                     </div>
                 </div>
             </v-card-text>

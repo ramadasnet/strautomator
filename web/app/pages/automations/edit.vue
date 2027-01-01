@@ -339,7 +339,7 @@
                         </div>
                     </template>
                     <div v-if="user.preferences.dateResetCounter || recipe.counterReset || recipe.counterNoReset" class="mt-1 ml-n1">
-                        <v-checkbox v-model="recipe.counterNoReset" label="Never reset this counter automatically" title="Disable the counter auto reset" density="compact" color="primary" />
+                        <v-checkbox v-model="recipe.counterNoReset" @update:model-value="hasChanges = true" label="Never reset this counter automatically" title="Disable the counter auto reset" density="compact" color="primary" />
                     </div>
                     <div v-else class="mb-4"></div>
                 </v-card-text>
@@ -489,11 +489,11 @@ const counterResetFrequency = computed({
     }
 })
 const counterResetMonth = computed({
-    get: () => parseInt(recipe.value.counterReset.date?.split("-")[0]) || 1,
+    get: () => parseInt(recipe.value.counterReset.date?.toString().split("-")[0]) || 1,
     set: (month: number) => setCounterResetDate(month, Math.min(counterResetDay.value, daysInMonth(month)))
 })
 const counterResetDay = computed({
-    get: () => parseInt(recipe.value.counterReset.date?.split("-")[1]) || 1,
+    get: () => parseInt(recipe.value.counterReset.date?.toString().split("-")[1]) || 1,
     set: (day: number) => setCounterResetDate(counterResetMonth.value, day)
 })
 const counterResetNote = computed(() => {

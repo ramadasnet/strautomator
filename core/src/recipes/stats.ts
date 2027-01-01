@@ -237,35 +237,23 @@ export class RecipeStats {
         const id = `${user.id}-${recipe.id}`
 
         try {
-            const doc = database.doc("recipe-stats", id)
-            const docSnapshot = await doc.get()
-            const exists = docSnapshot.exists
-            let stats: RecipeStatsData
+            await database.runTransaction(async (txn) => {
+                const stats: RecipeStatsData = await txn.get("recipe-stats", id)
+                const data: Partial<RecipeStatsData> = {id: id, counter: counter}
 
-            // If not existing, create a new stats object, otherwise simply update the counter.
-            if (!exists) {
-                stats = {
-                    id: id,
-                    userId: user.id,
-                    activities: [],
-                    dateLastTrigger: null,
-                    counter: counter
+                // If not existing, create a new stats object, otherwise simply update the counter.
+                if (!stats) {
+                    _.assign(data, {userId: user.id, activities: [], dateLastTrigger: null})
                 }
-
-                logger.info("RecipeStats.setCounter", logHelper.user(user), logHelper.recipe(recipe), `Created new recipe stats`)
-            } else {
-                stats = {id: id, counter: counter} as RecipeStatsData
-
                 // A scheduled reset is due but was not executed yet? It should keep the value set by the user.
-                if (docSnapshot.data().dateNextCounterReset?.toDate() <= new Date()) {
-                    stats.counterSinceReset = counter
+                else if (stats.dateNextCounterReset && stats.dateNextCounterReset <= new Date()) {
+                    data.counterSinceReset = counter
                 }
-            }
+
+                txn.merge("recipe-stats", data)
+            })
 
             logger.info("RecipeStats.setCounter", logHelper.user(user), logHelper.recipe(recipe), `Counter: ${counter}`)
-
-            // Update the counter on the database.
-            await database.merge("recipe-stats", stats, doc)
         } catch (ex) {
             logger.error("RecipeStats.setCounter", logHelper.user(user), logHelper.recipe(recipe), `Counter: ${counter}`, ex)
         }
@@ -283,110 +271,86 @@ export class RecipeStats {
 
     /**
      * Set when the recipe counter should be reset next, or clear it if the recipe has no reset schedule.
-     * Must be called when the recipe schedule or the user timezone changes. The counter itself is not touched.
-     * @param user The user.
+     * Must be called after the user was saved with a different recipe schedule or timezone. The counter itself is not
+     * touched, and a new or changed schedule starts with its next period.
+     * @param userId The user ID.
      * @param recipeId The recipe ID.
-     * @param recipe The recipe, or null if it was deleted.
-     * @param isNew Is it a new or changed schedule? If so, the ongoing period won't trigger a reset.
      */
-    scheduleCounterReset = async (user: UserData, recipeId: string, recipe: RecipeData | null, isNew?: boolean): Promise<void> => {
-        const id = `${user.id}-${recipeId}`
+    scheduleCounterReset = async (userId: string, recipeId: string): Promise<void> => {
+        await this.updateCounterReset(userId, recipeId, false)
+    }
+
+    /**
+     * Reset the recipe counter if a new period has started, and schedule the next reset. It's safe to run many times
+     * or concurrently. Periods missed by failed runs are handled as a single reset. Returns true if the counter was reset.
+     * @param stats The recipe stats with a reset due.
+     */
+    executeCounterReset = async (stats: RecipeStatsData): Promise<boolean> => {
+        return await this.updateCounterReset(stats.userId, stats.id.substring(stats.userId.length + 1), true)
+    }
+
+    /**
+     * Update the reset details on the recipe stats, and optionally execute a reset that is due. The recipe and timezone are
+     * read from the database in the same transaction, so concurrent changes always end up with the details of the saved recipe.
+     */
+    private updateCounterReset = async (userId: string, recipeId: string, execute: boolean): Promise<boolean> => {
+        const id = `${userId}-${recipeId}`
 
         try {
             if (settings.database.writeDisabled) {
-                logger.warn("RecipeStats.scheduleCounterReset", logHelper.user(user), `Recipe ${recipeId}`, "WRITE DISABLED")
-                return
+                logger.warn("RecipeStats.updateCounterReset", id, "WRITE DISABLED")
+                return false
             }
 
-            const reset = getCounterReset(recipe)
-            const timezone = getUserTimezone(user)
-
-            const nextDate = await database.runTransaction(async (txn) => {
+            const result = await database.runTransaction(async (txn) => {
                 const now = new Date()
                 const stats: RecipeStatsData = await txn.get("recipe-stats", id)
 
+                // Already executed by another run?
+                if (execute && !(stats?.dateNextCounterReset <= now)) return null
+
+                const user: UserData = await txn.get("users", userId)
+                const reset = getCounterReset(user?.recipes?.[recipeId])
+
+                // User or recipe deleted, or has no schedule? Nothing else to do.
                 if (!reset) {
-                    if (stats?.dateNextCounterReset) txn.merge("recipe-stats", {id: id, ...this.clearedCounterReset})
+                    if (stats?.dateNextCounterReset) {
+                        const fields = ["counterResetPeriod", "counterResetSchedule", "counterSinceReset", "dateNextCounterReset"]
+                        txn.merge("recipe-stats", {id: id, ...Object.fromEntries(fields.map((field) => [field, FieldValue.delete()]))})
+                    }
                     return null
                 }
 
-                // A timezone change keeps the last period, so a pending reset is not lost and a past one is not repeated.
-                const period = !isNew && stats?.counterResetPeriod ? stats.counterResetPeriod : getCurrentPeriod(reset, toLocalDate(now, timezone))
+                // New or changed schedules start from the current period. Otherwise keep the last period, so after a timezone
+                // change a pending reset is not lost, and a past one is not repeated.
+                const timezone = getUserTimezone(user)
+                const schedule = [reset.frequency, reset.weekday ?? reset.day ?? reset.date].join(" ")
+                const currentPeriod = getCurrentPeriod(reset, toLocalDate(now, timezone))
+                const isNew = stats?.counterResetSchedule != schedule
+                const isReset = execute && !isNew && currentPeriod > stats.counterResetPeriod
+                const period = isNew || isReset ? currentPeriod : stats.counterResetPeriod
                 const nextDate = startOfLocalDate(getNextPeriod(reset, period), timezone)
-                const data: any = {id: id, counterResetPeriod: period, dateNextCounterReset: nextDate}
+                const data: any = {id: id, counterResetPeriod: period, counterResetSchedule: schedule, dateNextCounterReset: nextDate}
+
                 if (!stats) {
-                    _.assign(data, {userId: user.id, activities: [], dateLastTrigger: null, counter: 0})
+                    _.assign(data, {userId: userId, activities: [], dateLastTrigger: null, counter: 0})
                 } else if (nextDate > now) {
                     data.counterSinceReset = FieldValue.delete()
                 }
 
+                // Activities processed after the period has started are part of the new counter.
+                if (isReset) data.counter = stats.counterSinceReset || 0
+
                 txn.merge("recipe-stats", data)
-                return nextDate
+                return {isReset, nextDate, timezone}
             })
 
-            logger.info("RecipeStats.scheduleCounterReset", logHelper.user(user), `Recipe ${recipeId}`, nextDate ? `Next: ${nextDate.toISOString()} (${timezone})` : "No schedule")
+            logger.info("RecipeStats.updateCounterReset", `User ${userId}`, `Recipe ${recipeId}`, result?.isReset ? "Counter was reset" : "Not reset", result ? `Next: ${result.nextDate.toISOString()} (${result.timezone})` : "Nothing to schedule")
+            return result?.isReset || false
         } catch (ex) {
-            logger.error("RecipeStats.scheduleCounterReset", logHelper.user(user), `Recipe ${recipeId}`, ex)
+            logger.error("RecipeStats.updateCounterReset", `User ${userId}`, `Recipe ${recipeId}`, ex)
             throw ex
         }
-    }
-
-    /**
-     * Reset the recipe counter if a new period has started, and schedule the next reset. Everything happens on a
-     * single transaction, so it's safe to run many times or concurrently. Periods missed by failed runs are
-     * handled as a single reset. Returns true if the counter was reset.
-     * @param user The user, or null if it does not exist any longer.
-     * @param stats The recipe stats with a reset due.
-     */
-    executeCounterReset = async (user: UserData | null, {id, userId}: RecipeStatsData): Promise<boolean> => {
-        if (settings.database.writeDisabled) {
-            logger.warn("RecipeStats.executeCounterReset", id, "WRITE DISABLED")
-            return false
-        }
-
-        const recipe = user?.recipes?.[id.substring(userId.length + 1)]
-        const reset = getCounterReset(recipe)
-
-        const isReset = await database.runTransaction(async (txn) => {
-            const now = new Date()
-            const stats: RecipeStatsData = await txn.get("recipe-stats", id)
-
-            // Already handled by another run?
-            if (!stats?.dateNextCounterReset || stats.dateNextCounterReset > now) return false
-
-            // Recipe was deleted or has no schedule? Nothing else to do.
-            if (!reset) {
-                txn.merge("recipe-stats", {id: id, ...this.clearedCounterReset})
-                return false
-            }
-
-            const timezone = getUserTimezone(user)
-            const currentPeriod = getCurrentPeriod(reset, toLocalDate(now, timezone))
-            const isDue = !stats.counterResetPeriod || currentPeriod > stats.counterResetPeriod
-            const period = isDue ? currentPeriod : stats.counterResetPeriod
-            const data: any = {
-                id: id,
-                counterResetPeriod: period,
-                dateNextCounterReset: startOfLocalDate(getNextPeriod(reset, period), timezone),
-                counterSinceReset: FieldValue.delete()
-            }
-
-            // Activities processed after the period has started are part of the new counter.
-            if (isDue) data.counter = stats.counterSinceReset || 0
-
-            txn.merge("recipe-stats", data)
-            return isDue
-        })
-
-        logger.info("RecipeStats.executeCounterReset", user ? logHelper.user(user) : `User ${userId}`, recipe ? logHelper.recipe(recipe) : id, isReset ? "Counter was reset" : "No reset needed")
-        return isReset
-    }
-
-    /**
-     * Fields removed from the recipe stats when there's no reset schedule.
-     */
-    private get clearedCounterReset() {
-        return {counterResetPeriod: FieldValue.delete(), counterSinceReset: FieldValue.delete(), dateNextCounterReset: FieldValue.delete()}
     }
 }
 

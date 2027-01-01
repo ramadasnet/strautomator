@@ -251,19 +251,11 @@ export const resetScheduledCounters = async () => {
         let count = 0
 
         for await (const dueStats of core.recipes.stats.getDueCounterResets()) {
-            for (const [userId, userStats] of Object.entries(_.groupBy(dueStats, "userId"))) {
+            for (let stats of dueStats) {
                 try {
-                    const user = await core.users.getById(userId)
-
-                    for (let stats of userStats) {
-                        try {
-                            if (await core.recipes.stats.executeCounterReset(user, stats)) count++
-                        } catch (statsEx) {
-                            logger.error("F.Users.resetScheduledCounters", core.logHelper.user(user), `Recipe stats ${stats.id}`, statsEx)
-                        }
-                    }
-                } catch (userEx) {
-                    logger.error("F.Users.resetScheduledCounters", `User ${userId}`, userEx)
+                    if (await core.recipes.stats.executeCounterReset(stats)) count++
+                } catch (statsEx) {
+                    logger.error("F.Users.resetScheduledCounters", `Recipe stats ${stats.id}`, statsEx)
                 }
             }
         }

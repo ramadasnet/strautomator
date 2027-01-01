@@ -47,19 +47,19 @@ const merge = (_collection: string, data: any) => {
         else doc[key] = value
     }
 }
-database.runTransaction = (async (handler: any) => handler({get: async (_collection: string, id: string) => (docs[id] ? {...docs[id]} : null), merge})) as any
-database.merge = (async (collection: string, data: any) => merge(collection, data)) as any
-database.doc = ((_collection: string, id: string) => ({
-    get: async () => ({
-        exists: !!docs[id],
-        data: () => ({...docs[id], dateNextCounterReset: docs[id].dateNextCounterReset ? {toDate: () => docs[id].dateNextCounterReset} : undefined})
-    })
-})) as any
+let savedUser: any = null
+database.runTransaction = (async (handler: any) => handler({get: async (collection: string, id: string) => (collection == "users" ? savedUser : docs[id] ? {...docs[id]} : null), merge})) as any
 
 const setNow = (date: string) => mock.timers.setTime(Date.parse(date))
 const getUser = (timezone: string, recipe: any): any => ({id: "1", displayName: "Test", preferences: {timezone}, recipes: {r1: {id: "r1", title: "Test", conditions: [], actions: [], ...recipe}}})
-const schedule = (user: any, isNew?: boolean) => stats.scheduleCounterReset(user, "r1", user.recipes.r1, isNew)
-const execute = (user: any) => stats.executeCounterReset(user, {id: "1-r1", userId: "1"} as any)
+const schedule = (user: any) => {
+    savedUser = user
+    return stats.scheduleCounterReset("1", "r1")
+}
+const execute = (user: any) => {
+    savedUser = user
+    return stats.executeCounterReset({id: "1-r1", userId: "1"} as any)
+}
 const next = () => docs["1-r1"].dateNextCounterReset?.toISOString()
 
 const checkPeriods = () => {
@@ -192,7 +192,7 @@ const checkResets = async () => {
     docs = {"1-r1": {id: "1-r1", userId: "1", activities: [], counter: 10}}
     const user = getUser("Europe/Berlin", {counterReset: weekly(), counterProp: "distance"})
     setNow("2027-01-06T12:00:00Z")
-    await schedule(user, true)
+    await schedule(user)
     equal(next(), "2027-01-10T23:00:00.000Z", "new schedule starts on the next Monday")
     assert(!(await execute(user)) && docs["1-r1"].counter == 10, "new schedule does not trigger an immediate reset")
     setNow("2027-01-10T22:59:59Z")
@@ -231,14 +231,21 @@ const checkResets = async () => {
     await schedule(user)
     equal(next(), "2027-02-07T23:00:00.000Z", "saving the recipe again keeps the pending reset")
     user.recipes.r1.counterReset = monthly(31)
-    await schedule(user, true)
+    await schedule(user)
     equal(next(), "2027-02-27T23:00:00.000Z", "changed schedule waits for its next period")
     assert(!(await execute(user)), "changed schedule does not trigger an immediate reset")
+
+    // Schedule was changed, but its next reset could not be saved.
+    docs["1-r1"].counter = 3
+    user.recipes.r1.counterReset = weekly(0)
+    setNow("2027-02-27T23:10:00Z")
+    assert(!(await execute(user)) && docs["1-r1"].counter == 3, "old reset date is not used after the schedule has changed")
+    equal(next(), "2027-03-06T23:00:00.000Z", "next reset is fixed after the schedule has changed")
 
     // Moving west right after a reset: same Monday must not be reset again.
     user.recipes.r1.counterReset = weekly()
     setNow("2027-03-07T12:00:00Z")
-    await schedule(user, true)
+    await schedule(user)
     setNow("2027-03-07T23:01:00Z")
     assert(await execute(user), "reset before moving west")
     user.preferences.timezone = "America/New_York"
@@ -285,7 +292,7 @@ const checkResets = async () => {
 
     // Recipe which was never executed.
     delete user.recipes.r1.counterNoReset
-    await schedule(user, true)
+    await schedule(user)
     assert(docs["1-r1"].counter === 0 && Array.isArray(docs["1-r1"].activities) && docs["1-r1"].userId == "1", "stats are created for recipes that were never executed")
 
     // Recipes without a schedule.

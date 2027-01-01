@@ -122,6 +122,8 @@ export interface RecipeStatsData {
     counter?: number
     /** Start date (local, YYYY-MM-DD) of the last period handled by the recipe's own reset schedule. */
     counterResetPeriod?: string
+    /** Reset schedule used to calculate the period and next reset, to identify when it has changed. */
+    counterResetSchedule?: string
     /** How much was added to the counter after a reset was due, but not executed yet. */
     counterSinceReset?: number
     /** When the counter should be reset next, only set for recipes with their own reset schedule. */

@@ -10,7 +10,7 @@ import dayjs from "../dayjs"
 const dateFormat = "YYYY-MM-DD"
 
 /**
- * Check if the passed value is a valid IANA timezone. Fixed offsets are refused, as they can't handle DST.
+ * Check if the passed value is a valid IANA timezone name. Raw offsets (ie. +05:30) are refused.
  * @param timezone The timezone name.
  */
 export const isValidTimezone = (timezone: any): boolean => {

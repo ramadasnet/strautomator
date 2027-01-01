@@ -1327,7 +1327,7 @@ export const webhookAction = async (user: UserData, activity: StravaActivity, re
         }
 
         if (!["HEAD", "GET"].includes(method)) {
-            options.data = activity
+            options.data = _.omit(activity, "counterIncrement")
         }
 
         try {
