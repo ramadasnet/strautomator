@@ -1,5 +1,3 @@
-MOCHA:= ./node_modules/.bin/mocha
-ISTANBUL:= ./node_modules/.bin/nyc
 TSC:= ./node_modules/.bin/tsc
 SETMEUP:= ./node_modules/.bin/setmeup
 
@@ -26,11 +24,6 @@ dry-run:
 	$(TSC)
 	node dry-run.js
 
-# Run basic tests
-test:
-	$(TSC)
-	@NODE_ENV=test $(MOCHA) --trace-warnings --exit -u tdd -R spec
-
 # Encrypt settings
 encrypt:
 	$(SETMEUP) encrypt ./settings.secret.json
@@ -39,4 +32,4 @@ encrypt:
 decrypt:
 	$(SETMEUP) decrypt ./settings.secret.json
 
-.PHONY: build test
+.PHONY: build
