@@ -26,6 +26,7 @@ export class VisualCrossing implements WeatherProvider {
     title: string = "Visual Crossing"
     hoursPast: number = 8760
     hoursFuture: number = 24
+    localized: boolean = true
 
     // METHODS
     // --------------------------------------------------------------------------

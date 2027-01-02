@@ -26,6 +26,7 @@ export class OpenWeatherMap implements WeatherProvider {
     title: string = "OpenWeatherMap"
     hoursPast: number = 8760
     hoursFuture: number = 160
+    localized: boolean = true
 
     // METHODS
     // --------------------------------------------------------------------------

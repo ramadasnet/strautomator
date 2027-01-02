@@ -49,6 +49,8 @@ export interface WeatherProvider {
     hoursPast: number
     /** How many days ahead for forecasts? */
     hoursFuture: number
+    /** Whether the provider returns localized summary text based on the user's language. */
+    localized?: boolean
     /** API rate limiter, instantiated by the Weather Manager. */
     apiRequest?: Bottleneck
     /** Weather API stats. */

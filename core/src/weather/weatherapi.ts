@@ -26,6 +26,7 @@ export class WeatherAPI implements WeatherProvider {
     title: string = "WeatherAPI.com"
     hoursPast: number = 1
     hoursFuture: number = 108
+    localized: boolean = true
 
     // METHODS
     // --------------------------------------------------------------------------
