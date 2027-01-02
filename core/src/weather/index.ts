@@ -77,7 +77,7 @@ export class Weather {
                 }
             }
 
-            cache.setup("weather", settings.weather.cacheDuration)
+            cache.setup("weather", {expiresIn: settings.weather.cacheDuration, clone: true})
             logger.info("Weather.init", `Loaded ${this.providers.length} providers`)
         } catch (ex) {
             logger.error("Weather.init", ex)
@@ -213,12 +213,16 @@ export class Weather {
         // Get provider from parameter, then preferences, finally the default from settings.
         const isExplicitProvider = !!options.provider
         const selectedProvider = options.provider || preferences?.weatherProvider
+        const language = preferences?.language || "en"
+        const isLocalized = (providerName: string) => !!this.providers.find((p) => p.name == providerName)?.localized
         options.provider = selectedProvider || _.sample(user.isPro ? settings.weather.defaultProviders.pro : settings.weather.defaultProviders.free)
 
-        // Look on cache first. Cache is rounded to 5 minutes. Users with a selected provider get only
-        // the results from that provider, otherwise use the latest result from any provider.
+        // Look on cache first. Cache is rounded to 5 minutes and stores raw weather data so units and
+        // translations are applied per user. Users with a selected provider get only results from that
+        // provider, otherwise use the latest compatible result from any provider.
         const cacheId = `${options.coordinates.join("-")}-${Math.round(options.dDate.valueOf() / 1000 / 300)}${options.aqi ? "-aqi" : ""}`
-        let cached: WeatherSummary = cache.get(`weather`, selectedProvider ? `${cacheId}-${selectedProvider}` : cacheId)
+        const getLatestCached = (): WeatherSummary => cache.get(`weather`, cacheId) || cache.get(`weather`, `${cacheId}-${language}`)
+        let cached: WeatherSummary = selectedProvider ? cache.get(`weather`, isLocalized(selectedProvider) ? `${cacheId}-${selectedProvider}-${language}` : `${cacheId}-${selectedProvider}`) : getLatestCached()
 
         // Get providers that accept the given date and are under the daily usage quota.
         const availableProviders = this.providers.filter((p) => {
@@ -228,11 +232,16 @@ export class Weather {
             return p.stats.requestCount < settings.weather[p.name].rateLimit.perDay || utcNow.diff(p.stats.lastRequest, "hours") > 16
         })
 
-        // Preferred provider can't be used right now? The weather would come from another provider anyway, so accept any cached result.
+        // Preferred provider can't be used right now? The weather would come from another provider anyway, so accept any compatible cached result.
         if (!cached && !isExplicitProvider && !_.some(availableProviders, {name: options.provider})) {
-            cached = cache.get(`weather`, cacheId)
+            cached = getLatestCached()
         }
         if (cached) {
+            try {
+                processWeatherSummary(cached, options.dDate, preferences)
+            } catch (ex) {
+                logger.error("Weather.getLocationWeather.fromCache", userLog, coordinatesLog, dateLog, ex)
+            }
             logger.info("Weather.getLocationWeather.fromCache", userLog, coordinatesLog, dateLog, cached.provider, `${cached.temperature} - ${cached.summary}`)
             return cached
         }
@@ -321,15 +330,22 @@ export class Weather {
             }
         }
 
+        // Keep the raw data untouched for caching, then process a clone with this user's units and language.
+        const rawResult = result
+        result = structuredClone(rawResult)
+
         try {
             processWeatherSummary(result, options.dDate, preferences)
+
+            // Save raw data to cache (by provider, and as the latest result). Localized providers are keyed
+            // by language so provider-translated summaries are not served to users with another language.
+            const localized = isLocalized(rawResult.provider)
+            cache.set(`weather`, localized ? `${cacheId}-${rawResult.provider}-${language}` : `${cacheId}-${rawResult.provider}`, rawResult)
+            cache.set(`weather`, localized ? `${cacheId}-${language}` : cacheId, rawResult)
         } catch (ex) {
             logger.error("Weather.getLocationWeather", userLog, coordinatesLog, dateLog, ex)
         }
 
-        // Save to cache (by the provider that returned the data, and as the latest result) and return weather results.
-        cache.set(`weather`, `${cacheId}-${result.provider}`, result)
-        cache.set(`weather`, cacheId, result)
         logger.info("Weather.getLocationWeather", userLog, coordinatesLog, dateLog, result.provider, `${result.temperature} - ${result.summary}`)
 
         return result
