@@ -50,7 +50,7 @@ export class OpenMeteo implements WeatherProvider {
 
             const baseUrl = settings.weather.openmeteo.baseUrl
             const dateFormat = utcDate.format("YYYY-MM-DD")
-            const daysQuery = isFuture ? `start_date=${dateFormat}&end_date=${dateFormat}` : `past_days=${utcNow.dayOfYear() - utcNow.subtract(diffHours, "hours").dayOfYear()}`
+            const daysQuery = isFuture ? `start_date=${dateFormat}&end_date=${dateFormat}` : `past_days=${utcNow.startOf("day").diff(utcDate.startOf("day"), "days")}`
             const weatherUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&wind_speed_unit=ms&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m`
 
             // Fetch weather data.
@@ -87,7 +87,7 @@ export class OpenMeteo implements WeatherProvider {
             if (diffHours > maxHours) throw new Error(`Date out of range: ${isoDate}`)
 
             const baseUrl = settings.weather.openmeteo.aqiBaseUrl
-            const daysQuery = isFuture ? "forecast_days=7" : `past_days=${utcNow.dayOfYear() - utcNow.subtract(diffHours, "hours").dayOfYear()}`
+            const daysQuery = isFuture ? "forecast_days=7" : `past_days=${utcNow.startOf("day").diff(utcDate.startOf("day"), "days")}`
             const aqiUrl = `${baseUrl}?latitude=${coordinates[0]}&longitude=${coordinates[1]}&${daysQuery}&hourly=european_aqi,us_aqi`
 
             // Fetch air quality data.
